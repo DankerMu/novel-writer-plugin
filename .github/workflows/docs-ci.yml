@@ -39,15 +39,14 @@ jobs:
   tests:
     name: Engine tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    # The official image, not setup-python: current runners no longer ship the oldest supported Python.
+    container: python:${{ matrix.python }}-slim
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.8", "3.12"]
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
 
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v
