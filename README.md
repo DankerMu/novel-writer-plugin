@@ -1,215 +1,132 @@
-# novel — 中文网文多 Agent 协作创作系统
+# novel — 中文网文多角色协作写作 Skill
 
-Claude Code 插件，5 个 AI Agent 协作完成网文创作全流程：世界观构建 → 卷级规划 → 章节续写（含去 AI 润色） → 质量验收（含读者体验评估）。内置去 AI 化四层策略和 Spec-Driven 规范体系，产出接近人类写手的长篇中文网络小说。
+一个可移植的 Agent Skill：把长篇网文写作拆成分工明确的角色（写手 → 去 AI 味润色 → 两位评审 → 质量门控 → 摘要入库），配上世界规则、角色契约、章节契约和伏笔追踪，产出接近人类写手的长篇中文网络小说。
 
-## 快速开始
+整个 Skill 就是 `novel/` 这一个目录：一份 `SKILL.md`、一组角色定义、一个纯 Python 标准库写的引擎。不依赖任何特定工具的插件机制、钩子或专有 API，凡是支持 `SKILL.md` 格式、能跑 Python、能读写文件的通用 Agent 工具都可以用。
 
-### 前置条件
+## 它是怎么工作的
 
-- [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) 已安装并登录
-- Python 3.10+（评估脚本需要）
+```
+你（或你的 Agent）           引擎 scripts/novel.py             角色 roles/*.md
+─────────────────           ──────────────────────           ────────────────
+「写下一章」        ──►      读项目状态，组装任务清单
+                   ◄──      「派发写手，prompt 如下」   ──►   写手写初稿
+「写完了」          ──►      跑格式 / 用语 / 统计检查
+                   ◄──      「派发润色编辑」            ──►   润色
+                    …        汇总评审分数，按固定规则判定
+                   ◄──      「第 12 章已入库，4.3 分」
+```
 
-### 安装
+- **引擎**决定下一步做什么，并完成所有能用程序完成的事：组装每个角色的输入、格式与用语检查、分数汇总与门控判定、状态与伏笔的入库、定期一致性校验的调度
+- **角色**各自在独立的子任务里工作，只拿到自己需要的材料。写手看不到评分标准和黑名单；评审看不到写手的思路
+- **调度方**（宿主 Agent）只做三件事：照引擎说的派发子任务、把需要拍板的事交给用户、把结果讲给用户
 
-**方式一：Marketplace 安装（推荐）**
+## 安装
+
+要求：Python 3.8+（只用标准库），以及一个支持 `SKILL.md` 的 Agent 工具。
+
+把 `novel/` 整个目录放进你所用工具的 skills 目录即可：
 
 ```bash
-# 1. 添加 marketplace（只需一次）
-claude plugin marketplace add DankerMu/cc-novel-writer
-
-# 2. 安装插件
-claude plugin install novel
+git clone https://github.com/DankerMu/novel-writer-plugin.git
+# Claude Code（已实测）：个人级
+cp -r novel-writer-plugin/novel ~/.claude/skills/novel
+# 或项目级
+mkdir -p <你的小说目录>/.claude/skills && cp -r novel-writer-plugin/novel <你的小说目录>/.claude/skills/novel
 ```
 
-安装后在任意目录启动 `claude` 即可使用 `/novel:start` 等命令。
+其他工具（Open WebUI、WorkBuddy、Kimi Work、Antigravity 等）的 skills 目录位置和导入方式各不相同，以各自文档为准；有的支持直接上传整个目录或 zip。目前**只在 Claude Code 里实测过**，见下方「已知限制」。
 
-**方式二：`--plugin-dir` 按会话加载**
+宿主需要具备：
+
+| 能力 | 用途 | 没有会怎样 |
+|------|------|-----------|
+| 读写本地文件 | 角色读素材、写稿 | 无法使用 |
+| 执行 `python3` | 运行引擎 | 无法使用 |
+| 子任务 / 子智能体 | 各角色隔离运行 | 可降级：由主 Agent 依次扮演各角色，评审独立性变弱（`SKILL.md` 里有说明） |
+| 并行子任务 | 两位评审同时跑 | 顺序执行，慢一些 |
+
+## 使用
+
+装好后直接用自然语言说：
+
+| 你说 | 发生什么 |
+|------|---------|
+| 「我想开一本新小说」 | 收集题材 / 主角 / 冲突 → 建世界观、角色、风格 → 规划并写出前 3 章 |
+| 「续写下一章」「写 3 章」 | 单章流水线，一次最多 5 章 |
+| 「看看进度」 | 进度、评分走势、伏笔状态 |
+| 「规划下一卷」「做卷末回顾」「质量回顾」 | 对应流程 |
+| 「加一个反派角色」「把这条规则改一下」 | 更新设定 |
+
+也可以直接调用引擎看它在想什么：
 
 ```bash
-# 克隆到本地
-git clone https://github.com/DankerMu/cc-novel-writer.git ~/cc-novel-writer
-
-# 启动时挂载插件
-mkdir ~/my-novel && cd ~/my-novel
-claude --plugin-dir ~/cc-novel-writer
+python3 novel/scripts/novel.py status --project <小说目录>
+python3 novel/scripts/novel.py next --begin --project <小说目录>
 ```
 
-> **Tip**：添加 alias 省去每次输入路径：`alias novel='claude --plugin-dir ~/cc-novel-writer'`
-
-### 三个入口命令
-
-| 命令 | 用途 |
-|------|------|
-| `/novel:start` | 从创作纲领（brief）冷启动一个新项目 |
-| `/novel:continue` | 续写下一章 / 推进到下一卷 |
-| `/novel:dashboard` | 查看当前项目进度、状态与统计 |
-
-**30 秒体验**：执行 `/novel:start`，按提示填写题材、主角和核心冲突，系统自动创建项目结构并试写 3 章。详见 [快速起步指南](docs/user/quick-start.md)。
-
-### 推荐配套
-
-以下技能非必须，但能显著提升创作质量：
-
-| 技能 | 用途 | 安装 |
-|------|------|------|
-| `doc-workflow` | 深度背景研究（历史/科幻/军事题材推荐） | 见 [CCskill 仓库](https://github.com/DankerMu/CCskill) |
-| `brainstorming` | 结构化脑暴（世界观/角色/情节设计） | 同上 |
-| `deep-research` | 多源信息综合研究 | 同上 |
-
-系统会在创建项目时自动检测题材，对需要事实查证的类型（历史、科幻、军事等）主动建议先做背景研究。
-
-## 工作原理
-
-### 卷制滚动工作流
-
-网文采用「边写边想」模式，以卷（30-50 章）为单位滚动推进：
+## 单章流水线
 
 ```
-卷规划 → 日更续写（每章流水线） → 定期检查（每5章滑窗 + 每10章深度盘点） → 卷末自动核查 → 卷末回顾 → 下一卷
+写手初稿 → 脚本检查 → 润色 → 脚本复查 → [质量评审 ∥ 内容评审] → 门控
+                                                                  ├─ 通过 → 摘要 → 入库
+                                                                  ├─ 润色后通过
+                                                                  ├─ 修订（定向 1 轮 / 全量最多 2 轮）
+                                                                  └─ 暂停，交给作者决定
 ```
 
-每章经过完整流水线：
+- **质量评审**：合规检查（世界规则 / 角色契约 / 章节契约 / 故事线规范 / 平台硬门）+ 5 个维度评分（情节逻辑、角色塑造、节奏、风格自然度、语域方差）
+- **内容评审**：读者参与度 + 内容实质（信息密度、剧情推进、对话效率）+ 视角越界 + 跨章逻辑
+- **门控**：综合分 ≥ 4.0 通过，3.5–3.9 追加润色，3.0–3.4 修订，更低交给作者；任一硬门槛不过至少修订
+- **格式硬门槛**：破折号、非直角引号、正文里漏出的伏笔代号或模型标签，润色两遍仍在就停下，不评审也不入库
+- 第 10 章起每 5 章做一次最近 10 章的一致性校验，完成前不能写下一章
+
+详见 [`novel/references/continue/pipeline.md`](novel/references/continue/pipeline.md) 和 [`novel/references/methodology/quality-rubric.md`](novel/references/methodology/quality-rubric.md)。
+
+## 目录结构
 
 ```
-ChapterWriter(含润色) → Summarizer → QualityJudge(含读者评估)
-      续写+去AI润色         摘要+状态       双轨验收+读者体验
+novel/                      ← 整个 Skill
+├── SKILL.md                入口：调度方读它
+├── roles/                  8 个角色定义
+│   ├── chapter-writer.md       写手
+│   ├── style-refiner.md        去 AI 味润色
+│   ├── quality-judge.md        质量评审
+│   ├── content-critic.md       内容评审
+│   ├── summarizer.md           摘要与状态记录
+│   ├── continuity-checker.md   跨章一致性校验
+│   ├── world-builder.md        世界观 / 角色 / 风格
+│   └── plot-architect.md       卷大纲与章节契约
+├── scripts/
+│   ├── novel.py            引擎入口（命令行）
+│   ├── engine/             状态机、任务清单、门控、入库、规划
+│   └── tools/              格式 / 用语 / 术语 / 统计检查脚本
+├── references/             流程与方法论文档（按需读取）
+└── templates/              新项目模板、平台指南、声音预设
+
+tests/                      引擎单元测试 + 测试用的示例项目
+eval/ scripts/ docs/        历史评估工具与设计文档（见「已知限制」）
 ```
 
-### 5 Agent 协作体系
+小说项目本身是另一个目录，里面有什么见 [`novel/references/continue/project-files.md`](novel/references/continue/project-files.md)。
 
-| Agent | 模型 | 职责 |
-|-------|------|------|
-| **WorldBuilder** | Opus | 世界观构建 + L1 硬规则 + 角色管理(L2 契约) + 风格提取 |
-| **PlotArchitect** | Opus | 卷级大纲 + L3 章节契约 + 故事线调度 |
-| **ChapterWriter** | Opus | 章节续写 + 多线叙事 + 去 AI 化润色（Phase 2） |
-| **Summarizer** | Opus | 摘要 + 状态增量 + 串线检测 |
-| **QualityJudge** | Opus | 双轨验收 + 8 维度评分 + 读者参与度评估 |
-
-### Spec-Driven 四层规范
-
-写小说如同写代码——规范先行，验收对齐规范：
-
-| 层级 | 内容 | 约束强度 |
-|------|------|---------|
-| **L1** 世界规则 | `rules.json` — 不可违反的硬约束 | 铁律 |
-| **L2** 角色契约 | `contracts/` — 能力/行为边界 | 可变更需走协议 |
-| **L3** 章节契约 | `chapter-contracts/` — 前/后置条件 | 可协商须留痕 |
-| **LS** 故事线 | `storylines.json` — 多线叙事约束 | 跨线泄漏为硬违规 |
-
-### 质量门控
-
-8 维度加权评分（1-5 分）：
-
-```
-情节逻辑(18%) + 角色塑造(18%) + 沉浸感(15%) + 风格自然度(15%)
-+ 伏笔处理(10%) + 节奏(8%) + 情感冲击(8%) + 故事线连贯(8%)
-```
-
-五档门控决策：≥4.0 通过 → ≥3.5 二次润色 → ≥3.0 自动修订 → ≥2.0 人工审核 → <2.0 强制重写。关键章节启用 Sonnet + Opus 双裁判。
-
-### 去 AI 化策略
-
-四层流水线确保输出像人写的：
-
-1. **风格锚定**：从用户样本提取风格指纹
-2. **约束注入**：AI 黑名单 + 语癖 + 句式多样化
-3. **后处理**：ChapterWriter Phase 2 替换 AI 用语 + 匹配风格
-4. **检测度量**：黑名单命中 < 3 次/千字，相邻 5 句重复句式 < 2
-
-## 项目结构
-
-```
-.claude-plugin/plugin.json     插件入口
-agents/                        5 个 Agent 定义
-  chapter-writer.md
-  plot-architect.md
-  quality-judge.md
-  summarizer.md
-  world-builder.md
-skills/
-  start/SKILL.md              /novel:start 冷启动
-  continue/SKILL.md           /novel:continue 续写
-  dashboard/SKILL.md          /novel:dashboard 状态
-  novel-writing/               共享方法论知识库
-    SKILL.md
-    references/
-      quality-rubric.md        8 维度评分标准
-      style-guide.md           去 AI 化策略
-templates/
-  brief-template.md            创作纲领模板
-  ai-blacklist.json            AI 高频用语黑名单（38 词）
-  style-profile-template.json  风格指纹模板
-hooks/hooks.json               SessionStart 自动注入 context
-scripts/
-  inject-context.sh            Context 注入（checkpoint + 摘要）
-  audit-staging-path.sh        Staging 路径审计
-  run-ner.sh                   中文 NER 命名实体识别
-  query-foreshadow.sh          伏笔查询
-  lint-blacklist.sh            AI 黑名单命中统计
-  calibrate-quality-judge.sh   QualityJudge 校准（Pearson r + 阈值建议）
-  run-regression.sh            回归运行（合规率 + 评分汇总）
-  compare-regression-runs.sh   回归 run 对比
-  lib/                         共享 Python 模块
-eval/
-  datasets/                    人工标注数据集（JSONL）
-  schema/                      标注 schema（JSON Schema）
-  fixtures/                    脚本冒烟测试 fixture
-  labeling-guide.md            标注指南
-docs/
-  user/                        用户文档
-    quick-start.md               30 分钟快速起步
-    ops.md                       常用操作
-    spec-system.md               四层规范体系
-    storylines.md                多线叙事指南
-  test/                        测试清单
-  prd/                         产品需求文档（11 章）
-  spec/                        技术规范（6 章 + 5 Agent 独立定义）
-```
-
-## 评估与回归
-
-项目内置完整的评估基础设施，用于校准 QualityJudge 并跟踪质量回归：
+## 开发
 
 ```bash
-# 校准：计算 judge vs 人工标注的 Pearson 相关系数 + 阈值建议
-scripts/calibrate-quality-judge.sh \
-  --project <novel_project_dir> \
-  --labels eval/datasets/m2-30ch/v1/labels-*.jsonl
-
-# 回归运行：统计合规率 + 评分分布
-scripts/run-regression.sh \
-  --project <novel_project_dir> \
-  [--archive eval/runs/]
-
-# 对比两次回归运行
-scripts/compare-regression-runs.sh \
-  eval/runs/<run_a>/summary.json \
-  eval/runs/<run_b>/summary.json
+python3 -m unittest discover -s tests          # 引擎测试，全部离线、不调用模型
+python3 tests/fixture.py /tmp/demo-novel       # 生成一个示例小说项目
+python3 novel/scripts/novel.py next --begin --project /tmp/demo-novel
 ```
 
-## CI
+改角色文件里的 JSON 示例时注意：测试会把示例喂给引擎的校验器，示例与引擎不一致会直接失败。
 
-PR 合入 `main` 自动触发：
+## 已知限制
 
-- **Markdown lint** — `npx markdownlint-cli2 "docs/**/*.md"`
-- **链接检查** — `lychee` 死链扫描
-- **Manifest 校验** — `manifest.json` 结构完整性
-
-## 开发进度
-
-| 里程碑 | 描述 | 状态 |
-|--------|------|------|
-| **M1** | 续写引擎基础（5 Agent + 3 Entry Skill + 模板） | 已完成 |
-| **M2** | Context 组装与状态机（Orchestrator + Spec 注入 + Hooks） | 已完成 |
-| **M3** | 质量门控与分析（5 档门控 + 双裁判 + NER + 伏笔 + 回归） | 已完成 |
-| **M4** | 端到端打磨（Quick Start + 跨卷 + E2E 基准） | 进行中 |
-
-详见 [progress.md](progress.md)。
+- **只在 Claude Code 里跑通过**：开书流程（建世界观、角色、风格，规划前三章）一次，完整的单章流水线（写手 → 润色 → 双评审 → 摘要 → 入库）两次；修订回环、滑窗校验、卷规划、卷末回顾只有离线测试覆盖，没有用真实模型跑过。Open WebUI、WorkBuddy、Kimi Work、Antigravity 尚未实测；设计上只依赖「读写文件 + 跑 Python + 子任务」，但各家子任务机制的细节可能需要微调 `SKILL.md` 的措辞
+- **评分权重和阈值未经校准**。从 9 维度精简到 5 维度后，权重是按原比例重新归一的，门控阈值沿用旧值，没有用人工标注数据重新验证
+- `eval/`、`scripts/`（校准与回归工具）是为旧的 9 维度评分写的，**尚未适配**新的评分结构，目前不可用
+- `docs/dr-workflow/`、`openspec/`、`plugin-patch-plan.md` 是历史设计记录，描述的是旧的 Claude Code 插件形态
 
 ## 许可
 
-本项目尚未选定开源许可证。如需使用请先联系作者。
-
-## 作者
-
-**DankerMu** — [mumzy@mail.ustc.edu.cn](mailto:mumzy@mail.ustc.edu.cn)
+见 [LICENSE](LICENSE)。

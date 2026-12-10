@@ -1,0 +1,86 @@
+{
+  "_comment": "风格指纹模板 — 由 WorldBuilder（风格提取模式）填充，ChapterWriter 读取",
+
+  "source_type": null,
+  "_source_type_comment": "original（用户原创样本）| reference（参考作者）| template（预置模板）| write_then_extract（先写后提）",
+
+  "reference_author": null,
+  "_reference_author_comment": "仿写模式时填写参考作者名，原创模式为 null",
+
+  "platform": null,
+  "_platform_comment": "【必填】平台标识（fanqie/qidian/jinjiang/general/其他），对应 templates/platforms/{platform}.md。Quick Start Step B 强制采集，不允许为 null。general 表示通用模式（三平台交集标准）",
+
+  "avg_sentence_length": null,
+  "_avg_sentence_length_comment": "平均句长（字数），如 18 表示平均每句 18 字",
+
+  "sentence_length_range": [null, null],
+  "_sentence_length_range_comment": "[最短句, 最长句]，如 [8, 35]",
+
+  "sentence_length_std_dev": null,
+  "_sentence_length_std_dev_comment": "句长标准差（字）。人类范围 8-18，AI 特征 < 6。由 WorldBuilder 风格提取时填写",
+
+  "paragraph_length_cv": null,
+  "_paragraph_length_cv_comment": "段落长度变异系数（std_dev / mean）。人类范围 0.4-1.2，AI 特征 < 0.3",
+
+  "emotional_volatility": null,
+  "_emotional_volatility_comment": "情感波动性（high/medium/low）。high = 有突变和矛盾，low = 单弧线平滑推进",
+
+  "register_mixing": null,
+  "_register_mixing_comment": "语域混合程度（high/medium/low）。high = 同章自然波动，low = 全文统一腔调",
+
+  "vocabulary_richness": null,
+  "_vocabulary_richness_comment": "词汇丰富度（high/medium/low）。high = 修饰词少复现，low = 高频复用缓缓微微等",
+
+  "dialogue_ratio": null,
+  "_dialogue_ratio_comment": "对话占全文比例，如 0.4 表示 40%",
+
+  "description_ratio": null,
+  "_description_ratio_comment": "描写（环境+心理）占比",
+
+  "action_ratio": null,
+  "_action_ratio_comment": "动作叙述占比",
+
+  "rhetoric_preferences": [],
+  "_rhetoric_preferences_comment": "修辞偏好列表，格式 [{\"type\": \"短句切换\", \"frequency\": \"high|medium|low\"}]",
+
+  "forbidden_words": [],
+  "_forbidden_words_comment": "作者从不使用的词汇列表（精准收录，不过度泛化）",
+
+  "preferred_expressions": [],
+  "_preferred_expressions_comment": "作者常用的特色表达",
+
+  "character_speech_patterns": {},
+  "_character_speech_patterns_comment": "角色语癖，格式 {\"角色名\": \"语癖描述 + 具体示例\"}",
+
+  "paragraph_style": {
+    "avg_paragraph_length": null,
+    "dialogue_format": null
+  },
+  "_paragraph_style_comment": "avg_paragraph_length 为平均段落字数，dialogue_format 为 引号式 | 无引号式",
+
+  "narrative_voice": null,
+  "_narrative_voice_comment": "第一人称 | 第三人称限制 | 全知",
+
+  "style_exemplars": [],
+  "_style_exemplars_comment": "[DEPRECATED] 已迁移至独立文件 style-samples.md（按场景类型分类，3000-4000 字）。此字段保留用于向后兼容：若 style-samples.md 不存在，ChapterWriter 退化为读取此字段。新项目不再填充此字段",
+
+  "writing_directives": [],
+  "_writing_directives_comment": "正向写作指令数组，每条含 directive + do/dont 对比示例。格式：[{\"directive\": \"用短动作句推进\", \"do\": \"他拔刀。刀光一闪。人头落地。\", \"dont\": \"他迅速地拔出了腰间的长刀，在刀光闪烁之间，对方的头颅便已经滚落在地。\"}]。旧格式（纯字符串数组）仍兼容，但新提取应使用 DO/DON'T 格式",
+
+  "override_constraints": {},
+  "_override_constraints_comment": "可选：覆盖 ChapterWriter 默认写作约束。支持的 key：anti_intuitive_detail (bool, 默认 true), max_scene_sentences (int, 默认 2)。未设置的 key 使用默认值",
+
+  "voice_persona": {
+    "narrator_role": null,
+    "protagonist_voice_tone": null,
+    "dialogue_tag_preferences": [],
+    "rhetoric_preferences_voice": [],
+    "rhythm_accelerators": [],
+    "voice_lock": false
+  },
+  "_voice_persona_comment": "声音人格——定义叙述者态度和主角内心基调。所有字段可空。narrator_role：叙述者在讲故事时的态度（例：'有态度的说书人，自带观点、冷嘲热讽' / '冷峻克制的观察者' / '温情的旁白者' / '史诗叙事者'）。protagonist_voice_tone：主角内心独白的语气基调（例：'贱嗖嗖的乐观实用主义' / '沉静克制' / '细腻共情' / '宿命感浓重'）。dialogue_tag_preferences：对话标签偏好数组（例：['沉声道', '随口道', '低声道']），ChapterWriter 优先从此列表选用，空数组时自由发挥。rhetoric_preferences_voice：比喻词偏好（例：['好似', '犹如'] / ['仿佛', '如同']）。rhythm_accelerators：节奏加速词（例：['顿时', '赶紧', '不禁'] / ['旋即', '倏忽']），缺省时不强求密度。voice_lock=false（默认）：空着的字段用默认预置（snarky-storyteller）的值补上；voice_lock=true：缺省字段视为'无偏好，由模型从样本自行感受'，不注入任何 fallback",
+
+  "analysis_notes": null,
+  "_analysis_notes_comment": "WorldBuilder 风格提取模式的分析备注"
+}
+

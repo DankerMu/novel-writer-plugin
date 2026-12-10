@@ -1,4 +1,4 @@
-name: Docs CI
+name: CI
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
 
       - uses: DavidAnson/markdownlint-cli2-action@v19
         with:
-          globs: "{docs,agents,skills}/**/*.md"
+          globs: "{docs,novel}/**/*.md"
 
   links:
     name: Link Check
@@ -31,26 +31,58 @@ jobs:
             --exclude-path node_modules
             --suggest
             'docs/**/*.md'
-            'agents/**/*.md'
-            'skills/**/*.md'
+            'novel/**/*.md'
+            'README.md'
           fail: true
           failIfEmpty: false
 
+  tests:
+    name: Engine tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+
   structure:
-    name: Manifest & JSON Validation
+    name: Skill & JSON Validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate plugin JSON files
+      - name: Validate skill JSON files
         run: |
-          echo "Checking .claude-plugin/plugin.json..."
-          python3 -c "import json; json.load(open('.claude-plugin/plugin.json'))"
-          echo "Checking .claude-plugin/marketplace.json..."
-          python3 -c "import json; json.load(open('.claude-plugin/marketplace.json'))"
-          echo "Checking hooks/hooks.json..."
-          python3 -c "import json; json.load(open('hooks/hooks.json'))"
-          echo "All plugin JSON files valid."
+          python3 - <<'PY'
+          import json, pathlib, sys
+          bad = []
+          for path in sorted(pathlib.Path("novel").rglob("*.json")):
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except ValueError as e:
+                  bad.append(f"{path}: {e}")
+          if bad:
+              print("\n".join(bad)); sys.exit(1)
+          print("All skill JSON files valid.")
+          PY
+
+      - name: Skill has a SKILL.md with name and description
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          text = pathlib.Path("novel/SKILL.md").read_text(encoding="utf-8")
+          m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+          if not m or not re.search(r"^name: novel$", m.group(1), re.M) or "description:" not in m.group(1):
+              print("novel/SKILL.md needs YAML frontmatter with name and description"); sys.exit(1)
+          print("SKILL.md frontmatter OK.")
+          PY
 
       - name: Validate manifest.json
         run: |
