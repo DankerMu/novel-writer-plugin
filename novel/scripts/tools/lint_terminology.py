@@ -2,7 +2,7 @@
 """Terminology drift detector for novel chapters.
 
 Usage:
-  lint_terminology.py <chapter.md> [terminology.json]
+  lint_terminology.py <chapter.md> [terms.json]
 
 Output:
   stdout JSON (exit 0 on success)
@@ -16,7 +16,7 @@ Detects:
   - Edit-distance variants of character/location terms
   - Intra-chapter inconsistent references for same entity
   - All hits are severity=warning (no hard gate)
-Graceful skip if terminology.json does not exist
+Graceful skip if the terminology file does not exist
 
 """
 import json
@@ -260,7 +260,7 @@ def main() -> None:
         raise SystemExit(1)
 
     if not isinstance(terminology, dict):
-        sys.stderr.write("lint_terminology.py: terminology.json must be a JSON object\n")
+        sys.stderr.write("lint_terminology.py: the terminology file must be a JSON object\n")
         raise SystemExit(1)
 
     terms = terminology.get("terms", [])

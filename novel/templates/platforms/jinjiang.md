@@ -1,6 +1,6 @@
 # 晋江文学城 — 平台写作指南
 
-> 本指南为 ChapterWriter 提供晋江文学城平台的读者预期参数。style-profile.json 中的用户个性化设定优先于本指南。
+> 本指南为 ChapterWriter 提供晋江文学城平台的读者预期参数。风格指纹.json 中的用户个性化设定优先于本指南。
 
 ## 节奏密度（Pacing Density）
 
@@ -54,7 +54,7 @@
 - 完结文主流字数：现言 35-40 万字最佳（AP 金榜数据），幻言感情流约 50 万字
 - 晋江读者对文字质量的关注 > 对更新速度的要求
 
-> 注：当平台推荐字数与 ChapterWriter 默认字数约束（2500-3500 字）冲突时，以 style-profile.json 中的 override_constraints 或 agent 硬约束为准。本指南数值反映平台读者偏好，实际输出以 agent 约束为最终边界。
+> 注：当平台推荐字数与 ChapterWriter 默认字数约束（2500-3500 字）冲突时，以 风格指纹.json 中的 override_constraints 或 agent 硬约束为准。本指南数值反映平台读者偏好，实际输出以 agent 约束为最终边界。
 
 ## 对话密度
 

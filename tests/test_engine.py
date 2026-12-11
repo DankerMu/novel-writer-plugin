@@ -221,10 +221,10 @@ class Manifests(EngineCase):
         self.assertTrue(cw["voice_persona"]["narrator_role"])    # default persona fills empty fields
         ids = {c["target_id"] for c in sm["planned_candidates"]}
         self.assertEqual(ids, {"W-003", "xu-zhixia/known_facts/上一任夜班店员的去向"})
-        self.assertTrue(all(v.startswith("staging/") for v in cw["outputs"].values()))
+        self.assertTrue(all(v.startswith("工作区/") for v in cw["outputs"].values()))
         self.assertEqual(m["_meta"]["chapter_end"], fixture.TOTAL_CHAPTERS)
         self.assertIn("不能问对方的名字", cw["hard_rules_list"][0])  # the rule text itself reaches the writer
-        self.assertEqual(sm["paths"]["chapter_contract"], "volumes/vol-01/chapter-contracts/chapter-001.md")
+        self.assertEqual(sm["paths"]["chapter_contract"], "卷/第01卷/章节契约/第001章.md")
 
     def test_every_role_that_touches_style_shares_one_voice(self):
         self.project()
@@ -242,7 +242,7 @@ class Manifests(EngineCase):
     def test_character_copies_hide_planned_facts(self):
         self.project()
         manifest.assemble_all(self.root, 1, 1)
-        trimmed = load_json(self.root / "staging/context/characters/xu-zhixia.json")
+        trimmed = load_json(self.root / "工作区/上下文/角色/xu-zhixia.json")
         self.assertEqual(trimmed["known_facts"], [])
 
     def test_writer_never_sees_a_rule_before_its_chapter(self):
@@ -250,8 +250,8 @@ class Manifests(EngineCase):
         m = manifest.assemble_all(self.root, 1, 1)
         seen = load_json(self.root / m["chapter-writer"]["paths"]["world_rules"])["rules"]
         self.assertEqual([r["id"] for r in seen], ["W-001", "W-002"])
-        self.assertEqual(m["quality-judge"]["paths"]["world_rules"], "world/rules.json")   # the judge checks against all of them
-        contract = self.root / "volumes/vol-01/chapter-contracts/chapter-001.md"
+        self.assertEqual(m["quality-judge"]["paths"]["world_rules"], "世界观/规则.json")   # the judge checks against all of them
+        contract = self.root / "卷/第01卷/章节契约/第001章.md"
         text = contract.read_text(encoding="utf-8")
         self.assertIn("### 世界规则约束", text)
         contract.write_text(text.replace("### 世界规则约束\n", "### 世界规则约束\n- W-003：本章第一次让读者看到赊账的代价\n"), encoding="utf-8")
@@ -270,7 +270,7 @@ class Manifests(EngineCase):
 
     def test_missing_contract_is_a_clear_error(self):
         self.project()
-        (self.root / "volumes/vol-01/chapter-contracts/chapter-001.md").unlink()
+        (self.root / "卷/第01卷/章节契约/第001章.md").unlink()
         with self.assertRaises(EngineError) as ctx:
             manifest.assemble_all(self.root, 1, 1)
         self.assertIn("章节契约不存在", ctx.exception.message)
@@ -291,22 +291,22 @@ class Pipeline(EngineCase):
         self.assertEqual((r["chapter"], r["gate_decision"], r["revisions"], r["force_passed"]), (1, "pass", 0, False))
         self.assertEqual(r["canon_upgraded"], ["W-003"])
         root = self.root
-        self.assertTrue((root / "chapters/chapter-001.md").exists())
-        self.assertTrue((root / "summaries/chapter-001-summary.md").exists())
-        self.assertTrue((root / "storylines/main-arc/memory.md").exists())
-        state = load_json(root / "state/current-state.json")
+        self.assertTrue((root / "正文/第001章.md").exists())
+        self.assertTrue((root / "摘要/第001章-摘要.md").exists())
+        self.assertTrue((root / "故事线/main-arc/记忆.md").exists())
+        state = load_json(root / "状态/当前状态.json")
         self.assertEqual(state["characters"]["xu-zhixia"]["location"], "便利店收银台")
         self.assertEqual((state["state_version"], state["last_updated_chapter"]), (1, 1))
-        fs = load_json(root / "foreshadowing/global.json")["foreshadowing"][0]
+        fs = load_json(root / "伏笔/伏笔索引.json")["foreshadowing"][0]
         self.assertEqual((fs["id"], fs["status"], fs["planted_chapter"], fs["scope"]), ("F-001", "planted", 1, "medium"))
-        rules = {r_["id"]: r_["canon_status"] for r_ in load_json(root / "world/rules.json")["rules"]}
+        rules = {r_["id"]: r_["canon_status"] for r_ in load_json(root / "世界观/规则.json")["rules"]}
         self.assertEqual(rules["W-003"], "established")
-        ev = load_json(root / "evaluations/chapter-001-eval.json")
+        ev = load_json(root / "评审/第001章-评审.json")
         self.assertEqual(ev["metadata"]["gate"]["overall"], 4.2)
         cp = load_json(root / ".checkpoint.json")
         self.assertEqual((cp["last_completed_chapter"], cp["inflight_chapter"], cp["pipeline_stage"]), (1, None, "committed"))
         self.assertFalse((root / ".novel.lock").exists())
-        self.assertEqual(list((root / "staging/chapters").glob("*")), [])
+        self.assertEqual(list((root / "工作区/正文").glob("*")), [])
         self.assertEqual(self.step()["action"], "idle")
 
     def test_resume_reissues_the_same_task(self):
@@ -337,7 +337,7 @@ class Pipeline(EngineCase):
         self.assertEqual((ask["action"], ask["stage"]), ("ask_user", "lint_blocked"))
         self.assertEqual({e["category"] for e in ask["details"]["errors"]}, {"em_dash", "meta_code"})
         self.assertEqual(self.step()["stage"], "lint_blocked")           # asking again changes nothing
-        self.assertFalse((self.root / "staging/evaluations/chapter-001-eval-raw.json").exists())
+        self.assertFalse((self.root / "工作区/评审/第001章-质量评审.json").exists())
 
     def test_lint_block_clears_when_the_user_fixes_the_draft(self):
         roles = self.project()
@@ -356,10 +356,10 @@ class Pipeline(EngineCase):
         self.assertEqual(self.step()["stage"], "lint_blocked")
         judges = pipeline.resolve(self.root, "waive-lint")
         self.assertEqual(sorted(self.roles_of(judges)), ["content-critic", "quality-judge"])
-        self.assertEqual(load_json(self.root / "staging/manifests/chapter-001-quality-judge.json")["lint"]["error_count"], 1)
+        self.assertEqual(load_json(self.root / "工作区/任务清单/第001章-quality-judge.json")["lint"]["error_count"], 1)
         roles.judges()
         self.assertEqual(self.roles_of(self.step()), ["summarizer"])
-        self.assertIn("format_errors_waived:1", load_json(self.root / "staging/state/chapter-001-gate.json")["risk_flags"])
+        self.assertIn("format_errors_waived:1", load_json(self.root / "工作区/状态/第001章-门控.json")["risk_flags"])
 
     def test_polish_pass_is_lint_gated_too(self):
         roles = self.project()
@@ -369,7 +369,7 @@ class Pipeline(EngineCase):
         roles.writer(fixture.sample_chapter(1) + "\n“他来了。”\n")      # the polish pass broke the quotes
         roles.refiner(); self.step(); roles.refiner()
         self.assertEqual(self.step()["stage"], "lint_blocked")
-        self.assertFalse((self.root / "chapters/chapter-001.md").exists())
+        self.assertFalse((self.root / "正文/第001章.md").exists())
 
     def test_interrupted_commit_is_finished_by_running_again(self):
         roles = self.project()
@@ -390,16 +390,16 @@ class Pipeline(EngineCase):
                 self.step()
         finally:
             commit_mod._move = real_move
-        self.assertTrue((self.root / "chapters/chapter-001.md").exists())       # half-committed
+        self.assertTrue((self.root / "正文/第001章.md").exists())       # half-committed
         self.assertEqual(load_json(self.root / ".checkpoint.json")["inflight_chapter"], 1)
         done = self.step()
         self.assertEqual(done["action"], "chapter_done")
-        state = load_json(self.root / "state/current-state.json")
+        state = load_json(self.root / "状态/当前状态.json")
         self.assertEqual(state["state_version"], 1)                              # ops applied once
-        fs = load_json(self.root / "foreshadowing/global.json")["foreshadowing"]
+        fs = load_json(self.root / "伏笔/伏笔索引.json")["foreshadowing"]
         self.assertEqual((len(fs), len(fs[0]["history"])), (1, 1))
-        self.assertEqual(len((self.root / "state/changelog.jsonl").read_text(encoding="utf-8").splitlines()), 1)
-        self.assertTrue((self.root / "summaries/chapter-001-summary.md").exists())
+        self.assertEqual(len((self.root / "状态/变更记录.jsonl").read_text(encoding="utf-8").splitlines()), 1)
+        self.assertTrue((self.root / "摘要/第001章-摘要.md").exists())
 
     def test_polish_runs_refiner_then_commits_without_reevaluation(self):
         roles = self.project()
@@ -407,7 +407,7 @@ class Pipeline(EngineCase):
         roles.judges(qj=qj_eval(3.7))
         polish = self.step()
         self.assertEqual(self.roles_of(polish), ["style-refiner"])
-        self.assertTrue(load_json(self.root / "staging/manifests/chapter-001-style-refiner.json")["polish_only"])
+        self.assertTrue(load_json(self.root / "工作区/任务清单/第001章-style-refiner.json")["polish_only"])
         roles.refiner()
         self.assertEqual(self.roles_of(self.step()), ["summarizer"])
         roles.summarizer()
@@ -419,7 +419,7 @@ class Pipeline(EngineCase):
         roles.judges(cc=cc_eval(substance=2.5, substance_issues=[{"severity": "high", "description": "第二场水"}]))
         revise = self.step()
         self.assertEqual(self.roles_of(revise), ["chapter-writer"])
-        cw = load_json(self.root / "staging/manifests/chapter-001-chapter-writer.json")
+        cw = load_json(self.root / "工作区/任务清单/第001章-chapter-writer.json")
         self.assertEqual(cw["revision_scope"], "targeted")
         self.assertIn("第二场水", [f["instruction"] for f in cw["required_fixes"]])
         self.assertEqual(load_json(self.root / ".checkpoint.json")["orchestrator_state"], "CHAPTER_REWRITE")
@@ -428,7 +428,7 @@ class Pipeline(EngineCase):
         roles.refiner()
         recheck = self.step()
         self.assertEqual(sorted(self.roles_of(recheck)), ["content-critic", "quality-judge"])
-        qjm = load_json(self.root / "staging/manifests/chapter-001-quality-judge.json")
+        qjm = load_json(self.root / "工作区/任务清单/第001章-quality-judge.json")
         self.assertTrue(qjm["recheck_mode"])
         self.assertTrue((self.root / qjm["paths"]["previous_eval"]).exists())
         roles.judges()
@@ -449,7 +449,7 @@ class Pipeline(EngineCase):
         roles.judges(cc=weak)
         fix = self.step()
         self.assertEqual(self.roles_of(fix), ["chapter-writer"])
-        self.assertTrue(load_json(self.root / "staging/manifests/chapter-001-chapter-writer.json")["direct_fix"])
+        self.assertTrue(load_json(self.root / "工作区/任务清单/第001章-chapter-writer.json")["direct_fix"])
         roles.reviser(); self.assertEqual(self.roles_of(self.step()), ["style-refiner"])
         roles.refiner(); self.assertEqual(self.roles_of(self.step()), ["summarizer"])
         roles.summarizer()
@@ -481,7 +481,7 @@ class Pipeline(EngineCase):
         self.assertEqual(self.step()["action"], "ask_user")
         again = pipeline.resolve(self.root, "rewrite")
         self.assertEqual(self.roles_of(again), ["chapter-writer"])
-        self.assertFalse((self.root / "staging/chapters/chapter-001.md").exists())
+        self.assertFalse((self.root / "工作区/正文/第001章.md").exists())
 
     def test_content_critic_failure_degrades_to_qj_only(self):
         roles = self.project()
@@ -489,7 +489,7 @@ class Pipeline(EngineCase):
         roles.judges(cc=False)
         self.assertEqual(self.roles_of(self.step()), ["content-critic"])  # only the missing one is re-run
         self.assertEqual(self.roles_of(self.step()), ["summarizer"])     # second miss: go on without it
-        gate_rec = load_json(self.root / "staging/state/chapter-001-gate.json")
+        gate_rec = load_json(self.root / "工作区/状态/第001章-门控.json")
         self.assertIn("content_critic_failed", gate_rec["risk_flags"])
 
     def test_writing_outside_staging_blocks_commit(self):
@@ -497,10 +497,10 @@ class Pipeline(EngineCase):
         self.run_to_eval(roles)
         roles.judges(); self.step()
         roles.summarizer()
-        (self.root / "chapters/chapter-001.md").write_text("被子智能体直接改掉了", encoding="utf-8")
+        (self.root / "正文/第001章.md").write_text("被子智能体直接改掉了", encoding="utf-8")
         with self.assertRaises(EngineError) as ctx:
             self.step()
-        self.assertIn("modified: chapters/chapter-001.md", ctx.exception.message)
+        self.assertIn("modified: 正文/第001章.md", ctx.exception.message)
         self.assertEqual(pipeline.resolve(self.root, "accept-changes")["action"], "chapter_done")
 
     def test_begin_refused_outside_writing_state(self):
@@ -518,30 +518,30 @@ class Pipeline(EngineCase):
                               {"op": "add", "path": "characters.xu-zhixia.items", "value": "旧伞"},
                               {"op": "bogus", "path": "a.b", "value": 1}])
         self.assertEqual(self.step()["action"], "chapter_done")
-        me = load_json(self.root / "state/current-state.json")["characters"]["xu-zhixia"]
+        me = load_json(self.root / "状态/当前状态.json")["characters"]["xu-zhixia"]
         self.assertEqual((me["shifts"], me["items"]), (1, ["旧伞"]))
-        self.assertNotIn("nonsense", load_json(self.root / "state/current-state.json"))
+        self.assertNotIn("nonsense", load_json(self.root / "状态/当前状态.json"))
 
     def test_words_the_voice_asks_for_are_not_treated_as_ai_tells(self):
         roles = self.project()
         banned, asked_for = "难以形容", "不禁"                  # both blacklisted; 不禁 is also one of the default voice's words
-        self.assertTrue({banned, asked_for} <= set(load_json(self.root / "ai-blacklist.json")["words"]))
+        self.assertTrue({banned, asked_for} <= set(load_json(self.root / "用语黑名单.json")["words"]))
         self.step(begin=True)
         text = fixture.sample_chapter(1)
         roles.writer(text + f"\n\n她{asked_for}后退半步。{banned}，店里安静下来。\n")
         action = self.step()
-        sr = load_json(self.root / "staging/manifests/chapter-001-style-refiner.json")
+        sr = load_json(self.root / "工作区/任务清单/第001章-style-refiner.json")
         effective = load_json(self.root / sr["paths"]["ai_blacklist"])
         self.assertIn(asked_for, effective["whitelist"])
         self.assertIn(asked_for, effective["voice_persona_exempt"])
         hits = load_json(self.root / sr["paths"]["lint_report"])["blacklist"]
         self.assertEqual([h["word"] for h in hits["hits"]], [banned])
-        self.assertNotIn(asked_for, load_json(self.root / "ai-blacklist.json").get("whitelist") or [])  # project file untouched
+        self.assertNotIn(asked_for, load_json(self.root / "用语黑名单.json").get("whitelist") or [])  # project file untouched
         self.assertTrue(action["then"].startswith(("python3 \"", "python \"")))   # no machine-specific interpreter path
 
     def test_a_rule_the_contract_introduces_becomes_canon_when_the_chapter_is_in(self):
         roles = self.project()
-        contract = self.root / "volumes/vol-01/chapter-contracts/chapter-001.md"
+        contract = self.root / "卷/第01卷/章节契约/第001章.md"
         contract.write_text(contract.read_text(encoding="utf-8").replace(
             "### 世界规则约束\n", "### 世界规则约束\n- W-003：本章第一次让读者看到赊账的代价\n"), encoding="utf-8")
         self.run_to_eval(roles)
@@ -549,10 +549,10 @@ class Pipeline(EngineCase):
         roles.summarizer()                                         # the summarizer says nothing about the rule
         done = self.step()
         self.assertEqual(done["result"]["canon_upgraded"], ["W-003"])
-        rule = next(r for r in load_json(self.root / "world/rules.json")["rules"] if r["id"] == "W-003")
+        rule = next(r for r in load_json(self.root / "世界观/规则.json")["rules"] if r["id"] == "W-003")
         self.assertEqual((rule["canon_status"], rule["introduced_chapter"], rule["last_verified"]), ("established", 1, 1))
         self.step(begin=True)                                      # and the next chapter's writer is told about it
-        cw = load_json(self.root / "staging/manifests/chapter-002-chapter-writer.json")
+        cw = load_json(self.root / "工作区/任务清单/第002章-chapter-writer.json")
         self.assertTrue(any(r.startswith("[W-003]") for r in cw["hard_rules_list"]))
 
     def test_planned_planting_that_nobody_recorded_is_reported(self):
@@ -564,7 +564,7 @@ class Pipeline(EngineCase):
         self.assertEqual(done["result"]["foreshadowing_not_planted"], ["F-001"])
         notice = next(n for n in done["result"]["notices"] if n["type"] == "foreshadowing_not_planted")
         self.assertEqual(notice["ids"], ["F-001"])
-        self.assertEqual(load_json(self.root / "logs/chapter-001-log.json")["foreshadowing_not_planted"], ["F-001"])
+        self.assertEqual(load_json(self.root / "日志/第001章-日志.json")["foreshadowing_not_planted"], ["F-001"])
 
     def test_advancing_an_untracked_foreshadowing_does_not_invent_a_planting(self):
         roles = self.project(3)
@@ -572,7 +572,7 @@ class Pipeline(EngineCase):
         roles.judges(); self.step()
         roles.summarizer(ops=[{"op": "foreshadow", "path": "F-777", "value": "advanced", "detail": "d"}])
         done = self.step()
-        item = next(i for i in load_json(self.root / "foreshadowing/global.json")["foreshadowing"] if i["id"] == "F-777")
+        item = next(i for i in load_json(self.root / "伏笔/伏笔索引.json")["foreshadowing"] if i["id"] == "F-777")
         self.assertEqual((item["status"], item.get("planted_chapter"), item["scope"], item["description"]),
                          ("advanced", None, "medium", "F-777"))
         self.assertEqual(item["planted_storyline"], "main-arc")
@@ -585,9 +585,9 @@ class Pipeline(EngineCase):
         roles.judges(qj=qj_eval(anti_ai={"blacklist_update_suggestions": [
             {"phrase": "值得一提的是", "count_in_chapter": 3, "examples": ["a"], "confidence": "high"}]}))
         self.step(); roles.summarizer(); self.step()
-        logged = [json.loads(x) for x in (self.root / "logs/blacklist-suggestions.jsonl").read_text(encoding="utf-8").splitlines()]
+        logged = [json.loads(x) for x in (self.root / "日志/黑名单建议.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([(x["phrase"], x["chapter"]) for x in logged], [("值得一提的是", 1)])
-        self.assertNotIn("值得一提的是", load_json(self.root / "ai-blacklist.json")["words"])
+        self.assertNotIn("值得一提的是", load_json(self.root / "用语黑名单.json")["words"])
 
     def test_volume_end_moves_to_review(self):
         roles = self.project(done=fixture.TOTAL_CHAPTERS - 1)
@@ -616,12 +616,12 @@ class SlidingWindow(EngineCase):
         action = self.step(begin=True)
         self.assertEqual((action["stage"], self.roles_of(action)), ("sliding_window", ["continuity-checker"]))
         self.assertIn("window-done", action["then"])
-        m = load_json(self.root / "staging/manifests/sliding-window.json")
+        m = load_json(self.root / "工作区/任务清单/一致性校验.json")
         self.assertEqual((m["window"]["start"], m["window"]["end"], len(m["paths"]["chapters"])), (1, 10, 10))
         self.assertEqual(pipeline.window_done(self.root)["action"], "blocked")  # no report yet
         self.assertEqual(self.step(begin=True)["stage"], "sliding_window")
 
-        target = self.root / "chapters/chapter-007.md"
+        target = self.root / "正文/第007章.md"
         unique = "许知夏数到第 5 件货"
         self.assertEqual(target.read_text(encoding="utf-8").count(unique), 1)
         report = {"window": m["window"], "alignment_checks": [
@@ -639,7 +639,7 @@ class SlidingWindow(EngineCase):
         self.assertEqual((out["action"], out["issues_total"], len(out["auto_fixed"]), len(out["needs_user"])),
                          ("window_done", 3, 1, 2))
         self.assertIn("许知夏从仓库回来", target.read_text(encoding="utf-8"))
-        self.assertTrue((self.root / "logs/continuity/latest.json").exists())
+        self.assertTrue((self.root / "日志/一致性/最新.json").exists())
         self.assertEqual(self.roles_of(self.step(begin=True)), ["chapter-writer"])  # auto-fix is not "tampering"
 
 
@@ -652,7 +652,7 @@ class StyleDrift(EngineCase):
 
     def chapters(self, first, last, sentence):
         for c in range(first, last + 1):
-            (self.root / f"chapters/chapter-{c:03d}.md").write_text(
+            (self.root / f"正文/第{c:03d}章.md").write_text(
                 "# 第 %d 章\n\n" % c + (sentence + "\n\n") * 60, encoding="utf-8")
 
     def test_steady_style_leaves_no_file(self):
@@ -660,7 +660,7 @@ class StyleDrift(EngineCase):
         fixture.build_project(self.root, 5)
         self.chapters(1, 5, self.SHORT)
         self.assertIsNone(maintenance.style_drift_check(self.root, 5))
-        self.assertFalse((self.root / "style-drift.json").exists())
+        self.assertFalse((self.root / "风格漂移.json").exists())
 
     def test_commit_reports_drift(self):
         roles = self.project(done=4)        # fixture filler sentences are about twice the baseline
@@ -668,7 +668,7 @@ class StyleDrift(EngineCase):
         roles.judges(); self.step(); roles.summarizer()
         notices = {n["type"]: n for n in self.step()["result"]["notices"]}
         self.assertEqual(notices["style_drift"]["status"], "drifting")
-        self.assertTrue(load_json(self.root / "style-drift.json")["active"])
+        self.assertTrue(load_json(self.root / "风格漂移.json")["active"])
 
     def test_drift_is_detected_injected_and_cleared(self):
         from engine import maintenance
@@ -676,7 +676,7 @@ class StyleDrift(EngineCase):
         self.chapters(1, 5, self.LONG)
         notice = maintenance.style_drift_check(self.root, 5)
         self.assertEqual((notice["type"], notice["status"]), ("style_drift", "drifting"))
-        drift = load_json(self.root / "style-drift.json")
+        drift = load_json(self.root / "风格漂移.json")
         self.assertIn("短句", drift["drifts"][0]["directive"])
         m = manifest.assemble_all(self.root, 1, 11)
         self.assertEqual(m["chapter-writer"]["style_drift_directives"], [drift["drifts"][0]["directive"]])
@@ -684,7 +684,7 @@ class StyleDrift(EngineCase):
         self.chapters(6, 10, self.SHORT)
         cleared = maintenance.style_drift_check(self.root, 10)
         self.assertEqual((cleared["status"], cleared["reason"]), ("cleared", "metrics_recovered"))
-        self.assertFalse(load_json(self.root / "style-drift.json")["active"])
+        self.assertFalse(load_json(self.root / "风格漂移.json")["active"])
         self.assertNotIn("style_drift_directives", manifest.assemble_all(self.root, 1, 11)["chapter-writer"])
 
     def test_stale_correction_times_out(self):
@@ -694,10 +694,10 @@ class StyleDrift(EngineCase):
         self.assertEqual(maintenance.style_drift_check(self.root, 5)["status"], "drifting")
         for c in (10, 15, 20):
             self.assertEqual(maintenance.style_drift_check(self.root, c)["status"], "drifting")
-        self.assertEqual(load_json(self.root / "style-drift.json")["detected_chapter"], 5)
+        self.assertEqual(load_json(self.root / "风格漂移.json")["detected_chapter"], 5)
         timed_out = maintenance.style_drift_check(self.root, 25)                # 20 chapters without recovery
         self.assertEqual((timed_out["status"], timed_out["reason"]), ("cleared", "stale_timeout"))
-        self.assertFalse(load_json(self.root / "style-drift.json")["active"])
+        self.assertFalse(load_json(self.root / "风格漂移.json")["active"])
 
 
 class RoleDocs(unittest.TestCase):

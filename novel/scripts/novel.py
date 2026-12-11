@@ -11,8 +11,8 @@ and `say`, does what the action asks, and calls the command named in `then`.
   status       project dashboard data
   state        set the orchestrator state (used by the start / planning flows)
   role-task    prepare a setup / planning task (world-builder, plot-architect) and its dispatch prompt
-  plan-check   check the volume plan a plot-architect left in staging/
-  plan-commit  adopt the checked plan into volumes/
+  plan-check   check the volume plan a plot-architect left in the workspace
+  plan-commit  adopt the checked plan into the volume directory
   volume-report  numbers for the end-of-volume review
   reset-trial  throw away the trial chapters and their plan, keep the setup
   info         where the skill's files live
@@ -30,15 +30,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine import commit as commit_mod  # noqa: E402
 from engine import pipeline, planning  # noqa: E402
-from engine.common import (CHECKPOINT, EngineError, NOVEL_PY, REFS_DIR, ROLES_DIR, SKILL_ROOT,  # noqa: E402
-                           TEMPLATES_DIR, ChapterPaths, load_checkpoint, load_json, non_ws_len,
-                           now_iso, read_text, save_checkpoint, write_json, write_text)
+from engine.common import (BLACKLIST, BLACKLIST_SUGGESTIONS, BRIEF, CHECKPOINT, FORESHADOWING,  # noqa: E402
+                           NOVEL_PY, PROJECT_DIRS, REFS_DIR, ROLES_DIR, SKILL_ROOT, STATE,
+                           STORYLINE_SPEC, STORYLINES, STYLE_DRIFT, STYLE_PROFILE, TEMPLATES_DIR,
+                           UNKNOWN_ENTITIES, ChapterPaths, EngineError, load_checkpoint,
+                           load_json, non_ws_len, now_iso, read_text, save_checkpoint, write_json, write_text)
 
 STATES = ("QUICK_START", "VOL_PLANNING", "WRITING", "CHAPTER_REWRITE", "VOL_REVIEW")
-PROJECT_DIRS = ("chapters", "summaries", "evaluations", "logs", "state", "foreshadowing", "storylines",
-                "characters/active", "world", "volumes",
-                "staging/chapters", "staging/summaries", "staging/state", "staging/storylines",
-                "staging/evaluations", "staging/logs", "staging/lint", "staging/manifests")
 
 
 def cmd_init(args) -> dict:
@@ -48,7 +46,7 @@ def cmd_init(args) -> dict:
     for d in PROJECT_DIRS:
         (root / d).mkdir(parents=True, exist_ok=True)
     brief = read_text(TEMPLATES_DIR / "brief-template.md", required=True)
-    write_text(root / "brief.md", brief)
+    write_text(root / BRIEF, brief)
     profile = load_json(TEMPLATES_DIR / "style-profile-template.json", required=True)
     profile["platform"] = args.platform
     if args.voice == "custom":      # the voice comes from the author's own samples, no preset fills the gaps
@@ -56,12 +54,12 @@ def cmd_init(args) -> dict:
     elif args.voice:
         preset = load_json(TEMPLATES_DIR / "voice-personas" / f"{args.voice}.json", required=True)
         profile["voice_persona"] = dict(preset["voice_persona"], voice_lock=False)
-    write_json(root / "style-profile.json", profile)
-    shutil.copyfile(TEMPLATES_DIR / "ai-blacklist.json", root / "ai-blacklist.json")
-    write_json(root / "state/current-state.json", dict(commit_mod.EMPTY_STATE))
-    write_json(root / "foreshadowing/global.json", {"foreshadowing": []})
-    write_json(root / "storylines/storyline-spec.json", {"spec_version": 1, "rules": []})
-    write_json(root / "storylines/storylines.json", {
+    write_json(root / STYLE_PROFILE, profile)
+    shutil.copyfile(TEMPLATES_DIR / "ai-blacklist.json", root / BLACKLIST)
+    write_json(root / STATE, dict(commit_mod.EMPTY_STATE))
+    write_json(root / FORESHADOWING, {"foreshadowing": []})
+    write_json(root / STORYLINE_SPEC, {"spec_version": 1, "rules": []})
+    write_json(root / STORYLINES, {
         "storylines": [], "relationships": [],
         "storyline_types": ["type:main_arc", "type:faction_conflict", "type:conspiracy",
                             "type:mystery", "type:character_arc", "type:parallel_timeline"]})
@@ -69,8 +67,8 @@ def cmd_init(args) -> dict:
           "pipeline_stage": None, "inflight_chapter": None, "revision_count": 0}
     save_checkpoint(root, cp)
     return {"action": "initialized", "project": root.as_posix(),
-            "say": "项目骨架已创建。接下来填写 brief.md，再按开书流程构建世界观、角色和风格。",
-            "files": ["brief.md", "style-profile.json", "ai-blacklist.json", CHECKPOINT],
+            "say": f"项目骨架已创建。接下来填写 {BRIEF}，再按开书流程构建世界观、角色和风格。",
+            "files": [BRIEF, STYLE_PROFILE, BLACKLIST, CHECKPOINT],
             "reference": (REFS_DIR / "start" / "quick-start-workflow.md").as_posix()}
 
 
@@ -123,19 +121,19 @@ def cmd_status(args) -> dict:
         return round(sum(vals) / len(vals), 2) if vals else None
 
     recent = [c for c in range(max(1, last - 9), last + 1)]
-    fs = load_json(root / "foreshadowing/global.json", default={})
+    fs = load_json(root / FORESHADOWING, default={})
     items = [i for i in (fs.get("foreshadowing") or []) if isinstance(i, dict)] if isinstance(fs, dict) else []
     overdue = [i["id"] for i in items if i.get("status") != "resolved" and i.get("scope") == "short"
                and isinstance(i.get("target_resolve_range"), list) and len(i["target_resolve_range"]) == 2
                and last > i["target_resolve_range"][1]]
-    drift = load_json(root / "style-drift.json", default={})
-    unknown = root / "logs/unknown-entities.jsonl"
-    suggestions = root / "logs/blacklist-suggestions.jsonl"
+    drift = load_json(root / STYLE_DRIFT, default={})
+    unknown = root / UNKNOWN_ENTITIES
+    suggestions = root / BLACKLIST_SUGGESTIONS
 
     def lines(path):
         return sum(1 for _ in open(path, encoding="utf-8")) if path.exists() else 0
 
-    brief = read_text(root / "brief.md") or ""
+    brief = read_text(root / BRIEF) or ""
     named = re.search(r"^- \*\*书名\*\*[:：][ \t]*([^\n<]*)", brief, re.M)
     title = named.group(1).strip() if named else None
     if not title or title.startswith("{"):      # still the template placeholder

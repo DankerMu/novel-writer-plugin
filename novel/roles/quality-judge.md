@@ -117,7 +117,7 @@
 | plot_logic（情节逻辑） | 与大纲 / 契约一致度、因果链、角色抉择是否有前因 |
 | character（角色塑造） | 言行符合人设与语癖、性格连续性、读者是否在乎这个人 |
 | pacing（节奏） | 冲突强度、张弛、画面与详略；爽点是否落地；与 narrative_phase 是否匹配 |
-| style_naturalness（风格自然度） | AI 痕迹多少、与 style-profile / 风格样本的贴合度 |
+| style_naturalness（风格自然度） | AI 痕迹多少、与风格指纹 / 风格样本的贴合度 |
 | tonal_variance（语域方差） | 语域微注入密度、内心独白口语度、连续同调最大长度、对话活力 |
 
 **style_naturalness 的依据**：

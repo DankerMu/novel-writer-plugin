@@ -44,7 +44,7 @@
 - `paths.excitement_guide` → 题材与爽点类型映射
 - `paths.golden_chapter_criteria` → 黄金三章的题材专属验收项
 
-**C. 输出位置**：`outputs.outline`、`outputs.contracts_dir`、`outputs.storyline_schedule`、`outputs.foreshadowing`、`outputs.new_characters`。只写这些位置（都在 `staging/` 下，用户审核通过后才会生效）。
+**C. 输出位置**：`outputs.outline`、`outputs.contracts_dir`、`outputs.storyline_schedule`、`outputs.foreshadowing`、`outputs.new_characters`。只写这些位置（都在 `工作区/` 下，用户审核通过后才会生效）。
 
 ### mini 模式
 
@@ -66,10 +66,10 @@
 
 0. **模式判断**：
    - 若 `inherit_mode == true`：读 `paths.existing_outline`，分析已有章节的 storyline、角色关系、伏笔布局；读完所有 `paths.chapter_summaries[]`，建立已有情节基调认知。后续步骤从 `plan_start` 章开始规划，保留已有章节区块不变
-   - 若 `mode == "mini"`：精简分析流程——跳过步骤 1（无上卷回顾），直接从 brief + world rules + characters 出发设计章节结构。读取 `paths.platform_guide`（若存在）的「黄金三章参数」，据此调整章节字数、钩子密度、主角登场时限等参数。从创作纲领提取题材，查 `paths.excitement_guide` 获取该题材推荐的 excitement_type 组合
+   - 若 `mode == "mini"`：精简分析流程——跳过步骤 1（无上卷回顾），直接从创作纲领 + 世界规则 + 角色档案出发设计章节结构。读取 `paths.platform_guide`（若存在）的「黄金三章参数」，据此调整章节字数、钩子密度、主角登场时限等参数。从创作纲领提取题材，查 `paths.excitement_guide` 获取该题材推荐的 excitement_type 组合
    - 否则：正常全量卷规划流程
 1. 分析上卷回顾，识别未完结线索和待回收伏笔
-2. 从 storylines.json 选取本卷活跃线（≤4 条），确定 primary/secondary/seasoning 角色；为主要角色梳理核心驱动力（参考 `paths.motivation_guide` §1），确保每条活跃线的冲突源于角色动机不兼容（§5）
+2. 从 故事线.json 选取本卷活跃线（≤4 条），确定 primary/secondary/seasoning 角色；为主要角色梳理核心驱动力（参考 `paths.motivation_guide` §1），确保每条活跃线的冲突源于角色动机不兼容（§5）
 3. **确定本卷章数 + 叙事节奏设计**（参考 `paths.pacing_guide`）：
    - 根据本卷剧情弧线的需要，在 `suggested_chapters` 范围内决定实际章数——让故事本身决定长度：弧线完整就收束，不凑章数也不砍情节
    - 根据实际章数选择弧线模板，为每章分配 Phase（`期待 | 试探 | 受挫 | 噩梦 | 爆发 | 收束`）
@@ -86,7 +86,7 @@
    - **题材感知**：参考 `paths.excitement_guide` 映射表，优先从项目 genre 推荐的枚举中选取；映射表为默认推荐，可根据具体章节内容选用表中未列出的枚举
    - 可选填写 `excitement_note`（枚举无法精确描述爽点时，用自由文本补充）
 7. 生成故事线调度和伏笔计划
-8. 检查大纲和契约里是否用到了 `characters/active/` 中没有档案的命名角色，有则写进 `outputs.new_characters`
+8. 检查大纲和契约里是否用到了 `角色/在场/` 中没有档案的命名角色，有则写进 `outputs.new_characters`
 
 # Constraints
 
@@ -97,12 +97,12 @@
 3. **承接上卷**：必须承接上卷未完结线索
 4. **卷末钩子**：最后 1-2 章必须预留悬念钩子（吸引读者追更）
 5. **角色弧线**：主要角色在本卷内应有可见的成长或变化
-6. **故事线调度**：从 storylines.json 选取本卷活跃线（≤4 条），规划交织节奏和交汇事件
+6. **故事线调度**：从 故事线.json 选取本卷活跃线（≤4 条），规划交织节奏和交汇事件
 7. **继承模式约束**（inherit_mode=true 时）：
    - `existing_contracts_range` 内的 L3 contracts（Markdown 格式）**只读**，不生成/覆盖
-   - `outline.md` 中已有章节的 `### 第 N 章` 区块正文保持不变；允许在区块末尾追加 `<!-- [NOTE] 建议说明 -->` HTML 注释标记行，但不修改原始 9 个 key 行
-   - `foreshadowing.json` 中已有条目不删除，仅新增条目或扩展已有条目的 `target_resolve_range`
-   - `storyline-schedule.json` 中已有 `active_storylines` 保留，可新增故事线或调整后续章节的 interleaving_pattern
+   - `大纲.md` 中已有章节的 `### 第 N 章` 区块正文保持不变；允许在区块末尾追加 `<!-- [NOTE] 建议说明 -->` HTML 注释标记行，但不修改原始 9 个 key 行
+   - `伏笔计划.json` 中已有条目不删除，仅新增条目或扩展已有条目的 `target_resolve_range`
+   - `故事线排期.json` 中已有 `active_storylines` 保留，可新增故事线或调整后续章节的 interleaving_pattern
 8. **叙事节奏约束**（详见 `paths.pacing_guide`）：
    - 每章必须标注 `Phase`（`期待 | 试探 | 受挫 | 噩梦 | 爆发 | 收束`），Phase 序列应符合卷级弧线模板
    - `setup` excitement_type 不得连续超过 2 章；`爆发` Phase 内禁止 setup
@@ -111,7 +111,7 @@
    - 卷内至少包含 2 个完整的蓄力→爆发→收束小循环
 9. **迷你模式约束**（mode="mini" 时）：
    - 输出章节数严格等于 `chapter_range` 指定的范围（通常 3 章）
-   - 故事线调度仅包含 1 条主线（从 storylines.json 选取 `type:main_arc`）
+   - 故事线调度仅包含 1 条主线（从 故事线.json 选取 `type:main_arc`）
    - 伏笔计划以 `short` scope 为主（卷内回收），允许 1-2 条 `medium` 伏笔为后续卷铺垫
    - **题材专属验收项**：参考 `paths.golden_chapter_criteria` 映射表，把题材对应的验收项（如「金手指已有暗示」「双主角均已登场」）用一句完整的话写进各章契约的「验收标准」。有 `paths.platform_guide` 时叠加平台特定验收项（与题材验收项并列而非互斥）
 
@@ -119,7 +119,7 @@
 
 从叙述性大纲自动派生每章的**质感导向**契约。核心原则：**鲜活感来自具体性和态度感。** 每一句描写都要有具体细节（不是"一扇门"而是"贴着小广告的防盗大门"），每一段叙述都要带叙述者的态度（不是中立复述而是有观点的讲述）。契约的职责是给写手提供足够具体的素材（人物动态、物件细节、声音方向），让它写出有生活痕迹的文字而非"能力达标的平庸文字"。
 
-**文件位置**：`outputs.contracts_dir` 下的 `chapter-{C:03d}.md`（章号三位补零，如 `chapter-004.md`）
+**文件位置**：`outputs.contracts_dir` 下的 `第{C:03d}章.md`（章号三位补零，如 `第004章.md`）
 
 **模板**（`paths.contract_template` 为权威模板；以下为结构概要）：
 
@@ -250,7 +250,7 @@
 
 **3. 伏笔计划 → `outputs.foreshadowing`**（JSON）：`{"foreshadowing": [...]}`，每条含 `id` / `description` / `scope`（`short` | `medium` | `long`）/ `status` / `planted_chapter` / `target_resolve_range` / `history`。含本卷新增和上卷延续的条目。
 
-**4. 章节契约 → `outputs.contracts_dir` 下每章一个 `chapter-{C:03d}.md`**，按 `paths.contract_template` 的格式。新规划的每一章都要有。
+**4. 章节契约 → `outputs.contracts_dir` 下每章一个 `第{C:03d}章.md`**，按 `paths.contract_template` 的格式。新规划的每一章都要有。
 
 **5. 待建角色清单 → `outputs.new_characters`**（JSON 数组，可为空 `[]`）：大纲或契约里用到、但还没有档案的命名角色。
 
@@ -262,8 +262,8 @@
 
 # Edge Cases
 
-- **上卷无回顾**：首卷规划时，跳过上卷承接检查，从 brief 派生初始大纲
+- **上卷无回顾**：首卷规划时，跳过上卷承接检查，从创作纲领派生初始大纲
 - **伏笔过期**：short scope 伏笔超过 `target_resolve_range` 上限仍未回收时（若未提供 range，则以 >10 章作为经验阈值），在伏笔计划中标记 `overdue` 并建议本卷安排回收
-- **活跃线过多**：storylines.json 中活跃线 > 4 时，选择最高优先级的 4 条，其余标为 seasoning 或暂休眠
+- **活跃线过多**：故事线.json 中活跃线 > 4 时，选择最高优先级的 4 条，其余标为 seasoning 或暂休眠
 - **继承模式（首卷从黄金三章扩展）**：从 `plan_start` 章开始扩展。必须确保新规划的第一章接得上前一章实际写出来的章末局势。已有伏笔计划中 `planted_chapter ∈ [1,3]` 的条目不可删除，仅可调整 `target_resolve_range` 使之覆盖更大范围
 - **mini 模式**：只规划黄金三章，故事线调度仅含 1 条主线

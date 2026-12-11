@@ -12,8 +12,10 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, NoReturn, Optional, Tuple
 
-from .common import (ChapterPaths, EngineError, REFS_DIR, TEMPLATES_DIR, load_json,
-                     read_text, rel, warn, write_json)
+from .common import (BLACKLIST, BRIEF, CHARACTERS_DIR, CONTEXT_CHARACTERS, CONTEXT_RULES, CONTINUITY_LATEST,
+                     FORESHADOWING, REFS_DIR, STATE, STORYLINE_SPEC, STYLE_DRIFT, STYLE_PROFILE, STYLE_SAMPLES,
+                     TEMPLATES_DIR, WORLD_RULES, ChapterPaths, EngineError, VolumePaths, character_file,
+                     load_json, read_text, rel, warn, write_json)
 
 ROLES = ("chapter-writer", "style-refiner", "quality-judge", "content-critic", "summarizer")
 GOLDEN_CHAPTERS = 3  # the opening chapters, held to the reader-engagement floor
@@ -34,7 +36,7 @@ def path_if_exists(root: Path, relpath: str) -> Optional[str]:
 def resolve_voice_persona(root: Path) -> dict:
     """voice_lock=false: empty fields fall back to the default preset.
     voice_lock=true: empty fields stay empty ("feel it from the style samples")."""
-    sp = load_json(root / "style-profile.json", default={})
+    sp = load_json(root / STYLE_PROFILE, default={})
     vp = (sp.get("voice_persona") if isinstance(sp, dict) else None) or {}
     preset = load_json(DEFAULT_VOICE_PRESET, default={})
     defaults = (preset.get("voice_persona") if isinstance(preset, dict) else None) or {}
@@ -64,7 +66,7 @@ def planned_candidates(root: Path, char_slugs: List[str]) -> List[dict]:
     it, so the planned -> established upgrade at commit is an exact match.
     """
     out: List[dict] = []
-    data = load_json(root / "world/rules.json")
+    data = load_json(root / WORLD_RULES)
     rules = data if isinstance(data, list) else (data or {}).get("rules", [])
     for r in rules:
         if isinstance(r, dict) and r.get("canon_status") == "planned" and r.get("id"):
@@ -73,7 +75,7 @@ def planned_candidates(root: Path, char_slugs: List[str]) -> List[dict]:
     kinds = (("abilities", "ability", "name"), ("known_facts", "known_fact", "fact"),
              ("relationships", "relationship", "target"))
     for slug in char_slugs:
-        cdata = load_json(root / f"characters/active/{slug}.json")
+        cdata = load_json(root / character_file(slug))
         if not isinstance(cdata, dict):
             continue
         for arr_key, kind, label_key in kinds:
@@ -147,7 +149,7 @@ def extract_chapter_outline(root: Path, volume: int, chapter: int) -> dict:
         outline_keys, all_chapters, outline_text, outline_storylines,
         outline_state_changes
     """
-    outline_path = root / f"volumes/vol-{volume:02d}/outline.md"
+    outline_path = root / VolumePaths(volume).outline
     text = read_text(outline_path, required=True)
 
     # Locate chapter heading
@@ -161,7 +163,7 @@ def extract_chapter_outline(root: Path, volume: int, chapter: int) -> dict:
 
     if start_idx is None:
         die(f"无法定位第 {chapter} 章区块。期望格式: ### 第 {chapter} 章: 章名",
-            "回到开书/卷规划流程（references/start/vol-planning.md）修复 outline。")
+            "回到开书/卷规划流程（references/start/vol-planning.md）修复大纲。")
 
     # Block until next ### or EOF
     end_idx = len(lines)
@@ -180,7 +182,7 @@ def extract_chapter_outline(root: Path, volume: int, chapter: int) -> dict:
 
     storyline_id = keys.get("Storyline", "").strip()
     if not storyline_id:
-        die(f"outline 第 {chapter} 章缺少 Storyline 字段。")
+        die(f"大纲第 {chapter} 章缺少 Storyline 字段。")
 
     # Chapter boundaries
     all_chapters = sorted(
@@ -189,7 +191,7 @@ def extract_chapter_outline(root: Path, volume: int, chapter: int) -> dict:
         if (m := re.match(r"^### 第 (\d+) 章", line))
     )
     if not all_chapters:
-        die("outline 中未找到任何章节标题。")
+        die("大纲中未找到任何章节标题。")
 
     return {
         "chapter_outline_block": block,
@@ -210,8 +212,8 @@ def extract_chapter_outline(root: Path, volume: int, chapter: int) -> dict:
 
 def build_hard_rules(root: Path,
                      introducing_ids: List[str]) -> Tuple[List[str], List[str]]:
-    """Build hard_rules_list and planned_rule_ids from world/rules.json."""
-    data = load_json(root / "world/rules.json")
+    """Build hard_rules_list and planned_rule_ids from the world rules."""
+    data = load_json(root / WORLD_RULES)
     if data is None:
         return [], []
 
@@ -246,13 +248,13 @@ def write_visible_rules(root: Path, introducing_ids: List[str]) -> Optional[str]
     Rules still only planned stay out of it, so the writer cannot foreshadow or
     leak them by accident. Returns the copy's project-relative path.
     """
-    data = load_json(root / "world/rules.json")
+    data = load_json(root / WORLD_RULES)
     if data is None:
         return None
     rules = data if isinstance(data, list) else data.get("rules", [])
     visible = [r for r in rules if isinstance(r, dict)
                and (r.get("canon_status", "established") != "planned" or r.get("id") in set(introducing_ids))]
-    rel = "staging/context/world-rules.json"
+    rel = CONTEXT_RULES
     write_json(root / rel, {"rules": visible})
     return rel
 
@@ -262,8 +264,8 @@ def write_visible_rules(root: Path, introducing_ids: List[str]) -> Optional[str]
 # ---------------------------------------------------------------------------
 
 def build_entity_map(root: Path) -> Tuple[Dict[str, str], Dict[str, str]]:
-    """Build {slug: display_name} and reverse map from characters/active/*.json."""
-    char_dir = root / "characters/active"
+    """Build {slug: display_name} and reverse map from the active character files."""
+    char_dir = root / CHARACTERS_DIR
     if not char_dir.exists():
         return {}, {}
 
@@ -355,8 +357,8 @@ def load_chapter_contract(root: Path, volume: int,
 
     Returns (parsed_fields, path, "md"|"json").
     """
-    md = root / f"volumes/vol-{volume:02d}/chapter-contracts/chapter-{chapter:03d}.md"
-    js = root / f"volumes/vol-{volume:02d}/chapter-contracts/chapter-{chapter:03d}.json"
+    md = root / VolumePaths(volume).contract(chapter)
+    js = root / VolumePaths(volume).contract(chapter, "json")
 
     if md.exists():
         text = read_text(md, required=True)
@@ -374,7 +376,7 @@ def compute_last_seen(root: Path, entity_map: Dict[str, str],
     """Scan recent 10 summaries for character mentions → {slug: last_chapter}."""
     last_seen: Dict[str, int] = {}
     for c in range(chapter - 1, max(chapter - 11, 0), -1):
-        sp = root / f"summaries/chapter-{c:03d}-summary.md"
+        sp = root / ChapterPaths(c).final_summary
         if not sp.exists():
             continue
         text = sp.read_text(encoding="utf-8")
@@ -393,7 +395,7 @@ def trim_characters(
 
     Returns (contract_rel_paths, profile_rel_paths).
     """
-    staging = root / "staging/context/characters"
+    staging = root / CONTEXT_CHARACTERS
     staging.mkdir(parents=True, exist_ok=True)
 
     # Determine slugs
@@ -424,9 +426,9 @@ def trim_characters(
     profile_paths: list[str] = []
 
     for slug in slugs:
-        src = root / f"characters/active/{slug}.json"
+        src = root / character_file(slug)
         if not src.exists():
-            warn(f"角色文件不存在: characters/active/{slug}.json")
+            warn(f"角色文件不存在: {character_file(slug)}")
             continue
         data = load_json(src)
         if not isinstance(data, dict):
@@ -456,7 +458,7 @@ def trim_characters(
         write_json(dst, data)
         contract_paths.append(rel(dst, root))
 
-        profile = root / f"characters/active/{slug}.md"
+        profile = root / character_file(slug, "md")
         if profile.exists():
             profile_paths.append(rel(profile, root))
 
@@ -503,7 +505,7 @@ def build_concurrent_state(
     all_chapters: List[int],
 ) -> Dict[str, str]:
     """Build concurrent_state from schedule + memory/outline."""
-    schedule = load_json(root / f"volumes/vol-{volume:02d}/storyline-schedule.json")
+    schedule = load_json(root / VolumePaths(volume).schedule)
     if schedule is None:
         return {}
 
@@ -518,8 +520,8 @@ def build_concurrent_state(
     for sid in active:
         if sid == current_storyline or sid in dormant:
             continue
-        # Try memory.md first line
-        mem = root / f"storylines/{sid}/memory.md"
+        # Try the first line of the storyline memory
+        mem = root / ChapterPaths.memory(sid, staging=False)
         if mem.exists():
             first = mem.read_text(encoding="utf-8").split("\n", 1)[0].strip()
             if first:
@@ -557,12 +559,12 @@ def build_memory_paths(
     transition_hint: Optional[dict],
 ) -> Tuple[Optional[str], List[str]]:
     """Determine storyline_memory and adjacent_memories paths."""
-    schedule = load_json(root / f"volumes/vol-{volume:02d}/storyline-schedule.json")
+    schedule = load_json(root / VolumePaths(volume).schedule)
     dormant: set = set()
     if schedule:
         dormant = set(schedule.get("dormant_storylines", []))
 
-    cur_mem = root / f"storylines/{storyline_id}/memory.md"
+    cur_mem = root / ChapterPaths.memory(storyline_id, staging=False)
     sl_mem = rel(cur_mem, root) if cur_mem.exists() else None
 
     adj_ids: set[str] = set()
@@ -582,9 +584,9 @@ def build_memory_paths(
                         adj_ids.add(sid)
 
     adj_paths = [
-        rel(root / f"storylines/{sid}/memory.md", root)
+        ChapterPaths.memory(sid, staging=False)
         for sid in sorted(adj_ids)
-        if (root / f"storylines/{sid}/memory.md").exists()
+        if (root / ChapterPaths.memory(sid, staging=False)).exists()
     ]
 
     return sl_mem, adj_paths
@@ -593,8 +595,8 @@ def build_memory_paths(
 def build_foreshadowing_tasks(root: Path, volume: int,
                               chapter: int) -> List[dict]:
     """Build foreshadowing_tasks by rule (plan hits + global hits, global wins on merge)."""
-    g_data = load_json(root / "foreshadowing/global.json")
-    p_data = load_json(root / f"volumes/vol-{volume:02d}/foreshadowing.json")
+    g_data = load_json(root / FORESHADOWING)
+    p_data = load_json(root / VolumePaths(volume).foreshadowing)
 
     g_items = (g_data.get("foreshadowing", [])
                if isinstance(g_data, dict) else [])
@@ -647,17 +649,14 @@ def build_foreshadowing_tasks(root: Path, volume: int,
     return result
 
 
-def build_recent(root: Path, chapter: int, tpl: str, n: int) -> List[str]:
-    """Recent file paths (newest first), up to n existing files."""
-    return [
-        tpl.format(c=c)
-        for c in range(chapter - 1, max(chapter - n - 1, 0), -1)
-        if (root / tpl.format(c=c)).exists()
-    ]
+def build_recent(root: Path, chapter: int, attr: str, n: int) -> List[str]:
+    """Recent file paths (newest first), up to n existing files; attr names a ChapterPaths field."""
+    paths = (getattr(ChapterPaths(c), attr) for c in range(chapter - 1, max(chapter - n - 1, 0), -1))
+    return [p for p in paths if (root / p).exists()]
 
 
 def get_style_drift_directives(root: Path) -> Optional[List[str]]:
-    data = load_json(root / "style-drift.json")
+    data = load_json(root / STYLE_DRIFT)
     if not isinstance(data, dict) or not data.get("active"):
         return None
     dirs = [d["directive"] for d in data.get("drifts", [])
@@ -666,15 +665,15 @@ def get_style_drift_directives(root: Path) -> Optional[List[str]]:
 
 
 def get_platform(root: Path) -> str:
-    sp = load_json(root / "style-profile.json", required=True)
+    sp = load_json(root / STYLE_PROFILE, required=True)
     p = sp.get("platform") if isinstance(sp, dict) else None
     if not p:
-        die("style-profile.json 缺少 platform 字段。")
+        die(f"{STYLE_PROFILE} 缺少 platform 字段。")
     return p
 
 
 def convergence_chapters(root: Path, volume: int) -> set:
-    schedule = load_json(root / f"volumes/vol-{volume:02d}/storyline-schedule.json")
+    schedule = load_json(root / VolumePaths(volume).schedule)
     if not schedule:
         return set()
     chs: set[int] = set()
@@ -717,7 +716,7 @@ def assemble_all(root: Path, volume: int, chapter: int,
     if c_ch is not None and c_ch != chapter:
         die(f"契约章号 ({c_ch}) != 当前章 ({chapter})。")
     if c_sid and c_sid != storyline_id:
-        die(f"契约 storyline ({c_sid}) != outline storyline ({storyline_id})。")
+        die(f"章节契约的故事线 ({c_sid}) 与大纲的故事线 ({storyline_id}) 不一致。")
     if cfmt == "md":
         if not contract.get("events", "").strip():
             die("章节契约「事件」section 为空。")
@@ -770,16 +769,16 @@ def assemble_all(root: Path, volume: int, chapter: int,
     if phase and phase not in ("期待", "试探", "受挫", "噩梦", "爆发", "收束"):
         phase = None
 
-    recent_ch = build_recent(root, chapter, "chapters/chapter-{c:03d}.md", 3)
-    recent_sum = build_recent(root, chapter, "summaries/chapter-{c:03d}-summary.md", 3)
+    recent_ch = build_recent(root, chapter, "final_chapter", 3)
+    recent_sum = build_recent(root, chapter, "final_summary", 3)
     recent_sum2 = recent_sum[:2]
-    drift_path = "style-drift.json" if drift_dirs else None
-    samples_path = path_if_exists(root, "style-samples.md")
-    brief_path = path_if_exists(root, "brief.md")
-    rules_path = path_if_exists(root, "world/rules.json")
-    sched_rel = f"volumes/vol-{volume:02d}/storyline-schedule.json"
-    sspec_path = path_if_exists(root, "storylines/storyline-spec.json")
-    prev_sum_rel = f"summaries/chapter-{chapter-1:03d}-summary.md"
+    drift_path = STYLE_DRIFT if drift_dirs else None
+    samples_path = path_if_exists(root, STYLE_SAMPLES)
+    brief_path = path_if_exists(root, BRIEF)
+    rules_path = path_if_exists(root, WORLD_RULES)
+    sched_rel = VolumePaths(volume).schedule
+    sspec_path = path_if_exists(root, STORYLINE_SPEC)
+    prev_sum_rel = ChapterPaths(chapter - 1).final_summary
     has_prev_sum = (root / prev_sum_rel).exists()
 
     def opt(d: dict, k: str, v: Any) -> None:
@@ -807,10 +806,10 @@ def assemble_all(root: Path, volume: int, chapter: int,
         "foreshadowing_tasks": fs_tasks,
         "voice_persona": voice,
         "paths": {
-            "style_profile": "style-profile.json",
+            "style_profile": STYLE_PROFILE,
             "chapter_contract": contract_rel,
-            "volume_outline": f"volumes/vol-{volume:02d}/outline.md",
-            "current_state": "state/current-state.json",
+            "volume_outline": VolumePaths(volume).outline,
+            "current_state": STATE,
         },
         "outputs": {"chapter": cp.draft},
     })
@@ -843,13 +842,13 @@ def assemble_all(root: Path, volume: int, chapter: int,
         "voice_persona": voice,
         "paths": {
             "chapter_draft": cp.draft,
-            "style_profile": "style-profile.json",
+            "style_profile": STYLE_PROFILE,
             "style_guide": (REFS_DIR / "methodology" / "style-guide.md").as_posix(),
             "lint_report": cp.lint,
         },
         "outputs": {"chapter": cp.draft, "changes_log": cp.sr_log},
     })
-    if (root / "ai-blacklist.json").exists():
+    if (root / BLACKLIST).exists():
         sr["paths"]["ai_blacklist"] = cp.blacklist   # the project list minus the voice persona's own words
     opt(sr, "style_drift_directives", drift_dirs)
     opt(sr["paths"], "style_samples", samples_path)
@@ -874,7 +873,7 @@ def assemble_all(root: Path, volume: int, chapter: int,
         "lint": None,  # filled by the engine after StyleRefiner (see pipeline.run_lint)
         "paths": {
             "chapter_draft": cp.draft,
-            "style_profile": "style-profile.json",
+            "style_profile": STYLE_PROFILE,
             "chapter_contract": contract_rel,
             "quality_rubric": rubric,
         },
@@ -894,7 +893,7 @@ def assemble_all(root: Path, volume: int, chapter: int,
     if (root / sched_rel).exists():
         qj["paths"]["storyline_schedule"] = sched_rel
     opt(qj["paths"], "platform_guide", pg_path)
-    latest_continuity = path_if_exists(root, "logs/continuity/latest.json")
+    latest_continuity = path_if_exists(root, CONTINUITY_LATEST)
     opt(qj["paths"], "continuity_report", latest_continuity)
 
     # ------------------------------------------------------------ content-critic
@@ -908,7 +907,7 @@ def assemble_all(root: Path, volume: int, chapter: int,
         "paths": {
             "chapter_draft": cp.draft,
             "chapter_contract": contract_rel,
-            "style_profile": "style-profile.json",
+            "style_profile": STYLE_PROFILE,
             "quality_rubric": rubric,
         },
         "outputs": {"eval": cp.cc_raw},
@@ -941,7 +940,7 @@ def assemble_all(root: Path, volume: int, chapter: int,
         "paths": {
             "chapter_draft": cp.draft,
             "chapter_contract": contract_rel,
-            "current_state": "state/current-state.json",
+            "current_state": STATE,
         },
         "outputs": {
             "summary": cp.summary,
@@ -974,10 +973,10 @@ def write_manifests(root: Path, volume: int, chapter: int,
 
 
 def chapter_bounds(root: Path, volume: int) -> Tuple[int, int]:
-    text = read_text(root / f"volumes/vol-{volume:02d}/outline.md", required=True)
+    text = read_text(root / VolumePaths(volume).outline, required=True)
     chs = [int(m.group(1)) for m in re.finditer(r"^### 第 (\d+) 章", text, re.M)]
     if not chs:
-        die("outline 中未找到任何章节标题。")
+        die("大纲中未找到任何章节标题。")
     return min(chs), max(chs)
 
 
@@ -991,24 +990,24 @@ def assemble_sliding_window(root: Path, volume: int, chapter: int) -> dict:
 
     chapters: List[str] = []
     for c in range(start, end + 1):
-        p = root / f"chapters/chapter-{c:03d}.md"
-        if p.exists():
-            chapters.append(rel(p, root))
+        p = ChapterPaths(c).final_chapter
+        if (root / p).exists():
+            chapters.append(p)
         else:
-            warn(f"章节文件不存在，跳过: chapters/chapter-{c:03d}.md")
+            warn(f"章节文件不存在，跳过: {p}")
 
     contracts: List[str] = []
     for c in range(start, end + 1):
-        md = root / f"volumes/vol-{volume:02d}/chapter-contracts/chapter-{c:03d}.md"
-        js = root / f"volumes/vol-{volume:02d}/chapter-contracts/chapter-{c:03d}.json"
-        if md.exists():
-            contracts.append(rel(md, root))
-        elif js.exists():
-            contracts.append(rel(js, root))
+        md = VolumePaths(volume).contract(c)
+        js = VolumePaths(volume).contract(c, "json")
+        if (root / md).exists():
+            contracts.append(md)
+        elif (root / js).exists():
+            contracts.append(js)
         else:
-            warn(f"章节契约不存在，跳过: chapter-{c:03d}")
+            warn(f"章节契约不存在，跳过: {md}")
 
-    outline_path = root / f"volumes/vol-{volume:02d}/outline.md"
+    outline_path = root / VolumePaths(volume).outline
     outline_rel = rel(outline_path, root) if outline_path.exists() else None
     if outline_rel is None:
         warn(f"卷大纲不存在: {outline_path}")

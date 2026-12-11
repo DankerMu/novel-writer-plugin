@@ -223,13 +223,13 @@ def sample_chapter(c: int, paragraphs: int = 40) -> str:
 def build_project(root: Path, chapters_done: int = 0, state: str = "WRITING") -> Path:
     """Create the demo project with `chapters_done` chapters already committed."""
     root = Path(root)
-    for d in ("chapters", "summaries", "evaluations", "logs", "state", "foreshadowing",
-              "storylines/main-arc", "characters/active", "world",
-              f"volumes/vol-{VOLUME:02d}/chapter-contracts", "staging"):
+    for d in ("正文", "摘要", "评审", "日志", "状态", "伏笔",
+              "故事线/main-arc", "角色/在场", "世界观",
+              f"卷/第{VOLUME:02d}卷/章节契约", "工作区"):
         (root / d).mkdir(parents=True, exist_ok=True)
-    _write(root / "brief.md", BRIEF)
-    _write(root / "style-samples.md", STYLE_SAMPLES)
-    _write_json(root / "style-profile.json", {
+    _write(root / "创作纲领.md", BRIEF)
+    _write(root / "风格样本.md", STYLE_SAMPLES)
+    _write_json(root / "风格指纹.json", {
         "source_type": "template", "platform": "general", "avg_sentence_length": 18,
         "dialogue_ratio": 0.35, "writing_directives": [
             {"directive": "信息通过角色的动作和反问带出", "do": "「那伞不卖？」她先看了眼价签。",
@@ -238,41 +238,41 @@ def build_project(root: Path, chapters_done: int = 0, state: str = "WRITING") ->
         "voice_persona": {"narrator_role": None, "protagonist_voice_tone": None,
                           "dialogue_tag_preferences": [], "rhetoric_preferences_voice": [],
                           "rhythm_accelerators": [], "voice_lock": False}})
-    _write_json(root / "ai-blacklist.json", {
+    _write_json(root / "用语黑名单.json", {
         "version": "1.0.0", "words": ["不禁", "眼中闪过一丝", "心中涌起", "难以形容"],
         "whitelist": [], "categories": {}})
-    _write_json(root / "world/rules.json", RULES)
+    _write_json(root / "世界观/规则.json", RULES)
     for slug, data in CHARACTERS.items():
-        _write_json(root / f"characters/active/{slug}.json", data)
-        _write(root / f"characters/active/{slug}.md",
+        _write_json(root / f"角色/在场/{slug}.json", data)
+        _write(root / f"角色/在场/{slug}.md",
                f"# {data['display_name']}\n\n- 核心驱动力：{data['core_drive']}\n- 说话方式：{data['speech_pattern']}\n")
-    _write_json(root / "storylines/storylines.json", {
+    _write_json(root / "故事线/故事线.json", {
         "storylines": [{"id": "main-arc", "name": "试用期", "type": "type:main_arc"}], "relationships": []})
-    _write_json(root / "storylines/storyline-spec.json", {"spec_version": 1, "rules": []})
-    vol = root / f"volumes/vol-{VOLUME:02d}"
-    _write(vol / "outline.md", outline())
-    _write_json(vol / "storyline-schedule.json", {
+    _write_json(root / "故事线/故事线规范.json", {"spec_version": 1, "rules": []})
+    vol = root / f"卷/第{VOLUME:02d}卷"
+    _write(vol / "大纲.md", outline())
+    _write_json(vol / "故事线排期.json", {
         "active_storylines": ["main-arc"], "dormant_storylines": [], "convergence_events": []})
-    _write_json(vol / "foreshadowing.json", {"foreshadowing": [
+    _write_json(vol / "伏笔计划.json", {"foreshadowing": [
         {"id": "F-001", "description": "交班本最后一页的未结赊账", "scope": "medium",
          "planted_chapter": 1, "target_resolve_range": [8, 12], "status": "planned"}]})
     for c in range(1, TOTAL_CHAPTERS + 1):
-        _write(vol / f"chapter-contracts/chapter-{c:03d}.md", contract(c))
-    _write_json(root / "foreshadowing/global.json", {"foreshadowing": []})
-    _write_json(root / "state/current-state.json", {
+        _write(vol / f"章节契约/第{c:03d}章.md", contract(c))
+    _write_json(root / "伏笔/伏笔索引.json", {"foreshadowing": []})
+    _write_json(root / "状态/当前状态.json", {
         "schema_version": 1, "state_version": chapters_done, "last_updated_chapter": chapters_done,
         "characters": {"xu-zhixia": {"location": "街角便利店"}}, "world_state": {},
         "active_foreshadowing": []})
     for c in range(1, chapters_done + 1):
-        _write(root / f"chapters/chapter-{c:03d}.md", sample_chapter(c))
-        _write(root / f"summaries/chapter-{c:03d}-summary.md",
+        _write(root / f"正文/第{c:03d}章.md", sample_chapter(c))
+        _write(root / f"摘要/第{c:03d}章-摘要.md",
                f"## 第 {c} 章摘要\n\n许知夏值第 {c} 个夜班，按店规打发了一位客人。\n")
-        _write_json(root / f"evaluations/chapter-{c:03d}-eval.json", {
+        _write_json(root / f"评审/第{c:03d}章-评审.json", {
             "chapter": c, "metadata": {"gate": {"decision": "pass", "overall": 4.0, "revisions": 0}}})
     if chapters_done:
-        _write(root / "storylines/main-arc/memory.md", "许知夏仍在试用期，店规已知两条。\n")
+        _write(root / "故事线/main-arc/记忆.md", "许知夏仍在试用期，店规已知两条。\n")
     _write_json(root / ".checkpoint.json", {
-        "schema_version": 3, "last_completed_chapter": chapters_done, "current_volume": VOLUME,
+        "schema_version": 4, "last_completed_chapter": chapters_done, "current_volume": VOLUME,
         "orchestrator_state": state, "pipeline_stage": "committed" if chapters_done else None,
         "inflight_chapter": None, "revision_count": 0})
     return root

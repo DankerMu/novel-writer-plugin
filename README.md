@@ -108,7 +108,7 @@ tests/                      引擎单元测试 + 测试用的示例项目
 eval/ scripts/ docs/        历史评估工具与设计文档（见「已知限制」）
 ```
 
-小说项目本身是另一个目录，里面有什么见 [`novel/references/continue/project-files.md`](novel/references/continue/project-files.md)。
+小说项目本身是另一个目录，目录和文件都用中文命名（`创作纲领.md`、`正文/第001章.md`、`卷/第01卷/大纲.md` 等），完整清单见 [`novel/references/continue/project-files.md`](novel/references/continue/project-files.md)。
 
 ## 开发
 

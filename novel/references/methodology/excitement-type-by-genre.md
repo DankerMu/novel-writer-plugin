@@ -5,7 +5,7 @@
 ## 使用方式
 
 PlotArchitect 在生成每章 L3 契约的 `excitement_type` 时：
-1. 从 `brief.md` 或 `style-profile.json` 获取项目 genre
+1. 从 `创作纲领.md` 或 `风格指纹.json` 获取项目 genre
 2. 查本表获取该 genre 的推荐枚举组合
 3. 根据每章具体剧情从推荐列表中选取 1-2 个最匹配的值
 4. 若推荐枚举无法精确描述，用 `excitement_note` 文本补充

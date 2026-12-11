@@ -7,7 +7,7 @@
 | `blocked`：当前状态为 QUICK_START / VOL_PLANNING / VOL_REVIEW | 还没到可以写章节的阶段 | 按 `hint` 指向的参考文档把那个阶段走完 |
 | `blocked`：章节契约不存在 / 无法定位第 N 章区块 | 本卷规划没覆盖到这一章，或大纲格式被改坏 | 回到卷规划（`references/start/vol-planning.md`）补齐 |
 | `blocked`：某阶段连续 2 次没有产出有效结果 | 子任务没写出预期文件，或文件格式不对。`errors` 列出了缺什么 | 看 `errors`。多半是子任务被中断或没按 prompt 执行；确认后运行 `resolve retry` 再试 |
-| `blocked`：正式目录被直接改动 | 有人（或某个子任务）绕过 `staging/` 改了已入库的文件、设定或大纲 | 列出的改动是你想要的 → `resolve accept-changes`；不是 → 先把那些文件恢复，再运行 `next` |
+| `blocked`：正式目录被直接改动 | 有人（或某个子任务）绕过 `工作区/` 改了已入库的文件、设定或大纲 | 列出的改动是你想要的 → `resolve accept-changes`；不是 → 先把那些文件恢复，再运行 `next` |
 | `blocked`：滑窗一致性校验尚未完成 | 到期的一致性校验还没做完 | 运行 `next --begin`，完成连续性校验员的任务后运行 `window-done` |
 | `blocked`：滑窗校验报告无效 | 校验员没写报告，或报告格式不对 | 再运行 `next --begin` 重新派发 |
 | `ask_user`（`lint_blocked`） | 润色两遍后正文仍有格式 / 元信息硬伤 | 把 `details.errors` 讲给用户，让用户从给出的选项里选 |
@@ -17,8 +17,8 @@
 
 ## 用户想自己改正文
 
-- **正在处理中的章节**：改 `staging/chapters/chapter-NNN.md`，然后运行 `resolve reevaluate`，从评审重新走
-- **已经入库的章节**：直接改 `chapters/chapter-NNN.md` 即可。如果当时有另一章正在处理中，那一章入库时会提示「正式目录被改动」，用 `resolve accept-changes` 确认。注意：摘要、状态、伏笔记录不会跟着你的修改自动更新，改动了情节事实的话，后文可能与之矛盾——下一次滑窗一致性校验会把矛盾找出来
+- **正在处理中的章节**：改 `工作区/正文/第NNN章.md`，然后运行 `resolve reevaluate`，从评审重新走
+- **已经入库的章节**：直接改 `正文/第NNN章.md` 即可。如果当时有另一章正在处理中，那一章入库时会提示「正式目录被改动」，用 `resolve accept-changes` 确认。注意：摘要、状态、伏笔记录不会跟着你的修改自动更新，改动了情节事实的话，后文可能与之矛盾——下一次滑窗一致性校验会把矛盾找出来
 
 ## 引擎自己报错
 

@@ -1,4 +1,4 @@
-"""Validators for what the roles write into staging/. Each returns a list of error strings."""
+"""Validators for what the roles write into the workspace. Each returns a list of error strings."""
 from __future__ import annotations
 
 from pathlib import Path

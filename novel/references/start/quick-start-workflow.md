@@ -24,7 +24,7 @@
 2. **主角概念**：一句话，谁 + 起始处境
 3. **核心冲突**：一句话，主角要克服什么
 
-题材涉及需要查证的领域（历史、硬科幻、军事、医学、法律、古代制度等）时，提醒用户一句：有背景资料的话可以放进项目的 `research/` 目录（`.md` 文件），设定会更扎实；没有也可以直接开始。
+题材涉及需要查证的领域（历史、硬科幻、军事、医学、法律、古代制度等）时，提醒用户一句：有背景资料的话可以放进项目的 `资料/` 目录（`.md` 文件），设定会更扎实；没有也可以直接开始。
 
 ## Step B：风格、平台、声音
 
@@ -84,16 +84,16 @@ init --platform <platform> --voice <声音基调>
 
 然后：
 
-1. 把确认过的内容填进项目的 `brief.md`（替换模板里的占位符；用户没给的项保留占位，设定阶段会补）。`每卷章数` 用户没说就填 `30-60`
-2. 把 `style-profile.json` 的 `source_type` 改成 Step B 选定的值
-3. `original`：把用户粘贴的样本原样存成 `research/style-sample-1.md`（多份依次编号）
+1. 把确认过的内容填进项目的 `创作纲领.md`（替换模板里的占位符；用户没给的项保留占位，设定阶段会补）。`每卷章数` 用户没说就填 `30-60`
+2. 把 `风格指纹.json` 的 `source_type` 改成 Step B 选定的值
+3. `original`：把用户粘贴的样本原样存成 `资料/风格样本-1.md`（多份依次编号）
 
 ## Step D：世界观、角色、故事线
 
 1. **世界观**：`role-task world-builder --mode world-init`，按返回的 `dispatch` 派发子任务（派发规矩见 SKILL.md）。产出精简设定、不超过 3 条核心硬规则、1 条主线故事线
 2. **角色**：`role-task world-builder --mode character-create --request "创建主角和核心配角，共不超过 3 人：<主角概念>……"`，派发
-3. 如果出现了 `world/research-suggestions.json`：把建议列给用户，问是继续还是先去补资料。选补资料就在这里停下，用户回来后从 `status` 继续
-4. 角色建好后，把 `brief.md` 里还空着的「世界观一句话」「主角姓名 / 目标 / 内在矛盾」按设定补上
+3. 如果出现了 `世界观/资料建议.json`：把建议列给用户，问是继续还是先去补资料。选补资料就在这里停下，用户回来后从 `status` 继续
+4. 角色建好后，把 `创作纲领.md` 里还空着的「世界观一句话」「主角姓名 / 目标 / 内在矛盾」按设定补上
 
 子任务回复里如果有「需要用户决定」的事项（比如规则冲突），讲给用户，拿到决定后带着 `--request` 重新派发。
 
@@ -101,12 +101,12 @@ init --platform <platform> --voice <声音基调>
 
 | `source_type` | 命令 |
 |---------------|------|
-| `original` | `role-task world-builder --mode style-extract --set source_type=original --input research/style-sample-1.md`（多份样本就多个 `--input`） |
+| `original` | `role-task world-builder --mode style-extract --set source_type=original --input 资料/风格样本-1.md`（多份样本就多个 `--input`） |
 | `reference` | `role-task world-builder --mode style-extract --set source_type=reference --set reference_author=<作者名>` |
 | `template` | `role-task world-builder --mode style-extract --set source_type=template --set style_template=<风格方向>` |
 | `write_then_extract` | 跳过这一步 |
 
-产出 `style-profile.json`（风格指纹 + 声音设定）和 `style-samples.md`（分场景的风格样本）。这一步不再向用户提问。
+产出 `风格指纹.json`（风格指纹 + 声音设定）和 `风格样本.md`（分场景的风格样本）。这一步不再向用户提问。
 
 ## Step F0：规划黄金三章
 
@@ -126,7 +126,7 @@ init --platform <platform> --voice <声音基调>
 ## Step G：看结果，定去向
 
 1. **先写后提的情况**（`quick_start_next` 为 `G:style-from-trial`）：`role-task world-builder --mode style-extract --set source_type=write_then_extract`，派发。从写出来的三章里提取风格
-2. 运行 `status`，把三章的结果讲给用户：每章标题、字数、评分、门控结论、修订次数。告诉用户正文在 `chapters/chapter-001.md` 到 `003.md`
+2. 运行 `status`，把三章的结果讲给用户：每章标题、字数、评分、门控结论、修订次数。告诉用户正文在 `正文/第001章.md` 到 `第003章.md`
 3. 问用户下一步：
 
 | 选项 | 做法 |

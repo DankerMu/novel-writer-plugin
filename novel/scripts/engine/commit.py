@@ -1,7 +1,7 @@
-"""Commit: move one accepted chapter from staging/ into the project proper.
+"""Commit: move one accepted chapter from the workspace into the project proper.
 
-The only code path that writes chapters/, summaries/, evaluations/, state/ and
-foreshadowing/. Everything is validated before the first write. Once writing
+The only code path that writes the committed chapters, summaries, evaluations,
+state and foreshadowing index. Everything is validated before the first write. Once writing
 starts a marker is left in the lock directory, so an interrupted commit is
 simply run again: state ops are applied at most once per chapter and every
 other step is idempotent.
@@ -14,15 +14,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import maintenance, validate
-from .common import (ChapterPaths, EngineError, LOCK_DIR, append_jsonl, load_json, non_ws_len,
-                     now_iso, read_text, save_checkpoint, warn, write_json)
+from .common import (BLACKLIST_SUGGESTIONS, CHANGELOG, CHAPTER_STAGING_DIRS, CONTEXT_DIR, FORESHADOWING,
+                     FORMAL_GLOBS, LOCK_DIR, SLIDING_PENDING, STAGING, STATE, UNKNOWN_ENTITIES, WORLD_RULES,
+                     ChapterPaths, EngineError, VolumePaths, append_jsonl, character_file, load_json,
+                     non_ws_len, now_iso, read_text, save_checkpoint, warn, write_json)
 
-FORMAL_GLOBS = ("chapters/*.md", "summaries/*.md", "evaluations/*.json",
-                "state/current-state.json", "foreshadowing/global.json", "storylines/*/memory.md",
-                "world/rules.json", "characters/active/*.json", "volumes/*/outline.md",
-                "volumes/*/chapter-contracts/*", "style-profile.json")
 FORESHADOW_RANK = {"planted": 1, "advanced": 2, "resolved": 3}
-SLIDING_PENDING = "logs/.sliding-window-pending.json"
 EMPTY_STATE = {"schema_version": 1, "state_version": 0, "last_updated_chapter": 0,
                "characters": {}, "world_state": {}, "active_foreshadowing": []}
 
@@ -40,7 +37,7 @@ def snapshot(root: Path) -> Dict[str, str]:
 
 
 def tampered(root: Path) -> List[str]:
-    """Committed files changed since the chapter started (i.e. written outside staging/)."""
+    """Committed files changed since the chapter started (i.e. written outside the workspace)."""
     before = load_json(root / LOCK_DIR / "snapshot.json")
     if not isinstance(before, dict):
         return []
@@ -105,12 +102,12 @@ def merge_foreshadowing(root: Path, volume: int, chapter: int, storyline_id: str
     fs_ops = [op for op in ops if op["op"] == "foreshadow"]
     if not fs_ops:
         return 0
-    path = root / "foreshadowing/global.json"
+    path = root / FORESHADOWING
     data = load_json(path, default={"foreshadowing": []})
     if not isinstance(data, dict) or not isinstance(data.get("foreshadowing"), list):
         data = {"foreshadowing": []}
     by_id = {i["id"]: i for i in data["foreshadowing"] if isinstance(i, dict) and "id" in i}
-    plan = load_json(root / f"volumes/vol-{volume:02d}/foreshadowing.json", default={})
+    plan = load_json(root / VolumePaths(volume).foreshadowing, default={})
     plan_by_id = {i["id"]: i for i in (plan.get("foreshadowing") or [])
                   if isinstance(i, dict) and "id" in i} if isinstance(plan, dict) else {}
     for op in fs_ops:
@@ -140,8 +137,8 @@ def merge_foreshadowing(root: Path, volume: int, chapter: int, storyline_id: str
 
 def unrecorded_plantings(root: Path, volume: int, chapter: int) -> List[str]:
     """Foreshadowing the volume plan says is planted in this chapter, yet absent from the tracker."""
-    plan = load_json(root / f"volumes/vol-{volume:02d}/foreshadowing.json", default={})
-    tracked = load_json(root / "foreshadowing/global.json", default={})
+    plan = load_json(root / VolumePaths(volume).foreshadowing, default={})
+    tracked = load_json(root / FORESHADOWING, default={})
     known = {i.get("id") for i in (tracked.get("foreshadowing") or []) if isinstance(i, dict)} \
         if isinstance(tracked, dict) else set()
     items = (plan.get("foreshadowing") or []) if isinstance(plan, dict) else []
@@ -157,7 +154,7 @@ def upgrade_canon(root: Path, chapter: int, hints: List[dict]) -> List[str]:
                if isinstance(h, dict) and h.get("confidence") == "high" and isinstance(h.get("target_id"), str)}
     if not targets:
         return upgraded
-    rules_path = root / "world/rules.json"
+    rules_path = root / WORLD_RULES
     rules_doc = load_json(rules_path)
     rules = rules_doc if isinstance(rules_doc, list) else (rules_doc or {}).get("rules", [])
     dirty = False
@@ -177,7 +174,7 @@ def upgrade_canon(root: Path, chapter: int, hints: List[dict]) -> List[str]:
             by_slug.setdefault(parts[0], []).append((parts[1], parts[2], t))
     label_key = {"abilities": "name", "known_facts": "fact", "relationships": "target"}
     for slug, wanted in by_slug.items():
-        cpath = root / f"characters/active/{slug}.json"
+        cpath = root / character_file(slug)
         cdata = load_json(cpath)
         if not isinstance(cdata, dict):
             continue
@@ -192,7 +189,7 @@ def upgrade_canon(root: Path, chapter: int, hints: List[dict]) -> List[str]:
         if dirty:
             write_json(cpath, cdata)
     for target in upgraded:
-        append_jsonl(root / "state/changelog.jsonl",
+        append_jsonl(root / CHANGELOG,
                      {"chapter": chapter, "op": "canon_upgrade", "target": target,
                       "from": "planned", "to": "established"})
     return upgraded
@@ -229,7 +226,7 @@ def commit(root: Path, checkpoint: dict, meta: dict, gate_record: dict) -> dict:
         changed = tampered(root)
         if changed:
             raise EngineError(
-                "本章处理期间，正式目录被直接改动（绕过了 staging/）: " + "; ".join(changed[:10]),
+                f"本章处理期间，正式目录被直接改动（绕过了 {STAGING}/）: " + "; ".join(changed[:10]),
                 "确认这些改动是你想要的，运行 `novel.py resolve accept-changes`；否则先恢复这些文件。")
         if (root / SLIDING_PENDING).exists():
             raise EngineError("滑窗一致性校验尚未完成，不能提交新章节。",
@@ -243,7 +240,7 @@ def commit(root: Path, checkpoint: dict, meta: dict, gate_record: dict) -> dict:
     qj_raw = load_json(root / cp.qj_raw)
 
     # Applied at most once per chapter: these are the steps that are not idempotent.
-    state_path = root / "state/current-state.json"
+    state_path = root / STATE
     state = load_json(state_path, default=None)
     if not isinstance(state, dict):
         state = dict(EMPTY_STATE)
@@ -252,14 +249,14 @@ def commit(root: Path, checkpoint: dict, meta: dict, gate_record: dict) -> dict:
             warn(f"第 {chapter} 章 {p}（已丢弃）")
         for u in delta.get("unknown_entities") or []:
             if isinstance(u, dict):
-                append_jsonl(root / "logs/unknown-entities.jsonl", dict(u, chapter=chapter))
+                append_jsonl(root / UNKNOWN_ENTITIES, dict(u, chapter=chapter))
         for s_ in ((qj_raw or {}).get("anti_ai") or {}).get("blacklist_update_suggestions") or []:
             if isinstance(s_, dict) and s_.get("phrase"):
-                append_jsonl(root / "logs/blacklist-suggestions.jsonl", dict(s_, chapter=chapter))
+                append_jsonl(root / BLACKLIST_SUGGESTIONS, dict(s_, chapter=chapter))
         applied = apply_ops(state, ops)
         state["state_version"] = int(state.get("state_version", 0)) + 1
         state["last_updated_chapter"] = chapter
-        append_jsonl(root / "state/changelog.jsonl",
+        append_jsonl(root / CHANGELOG,
                      {"chapter": chapter, "state_version": state["state_version"],
                       "ops_applied": applied, "ops_dropped": len(problems), "ops": ops})
         write_json(state_path, state)
@@ -340,11 +337,11 @@ def commit(root: Path, checkpoint: dict, meta: dict, gate_record: dict) -> dict:
     if chapter >= 10 and chapter % 10 == 0:
         notices.append({"type": "foreshadow_and_storyline_review",
                         "reference": "references/start/quality-review.md"})
-    total_unknown = sum(1 for _ in open(root / "logs/unknown-entities.jsonl", encoding="utf-8")) \
-        if (root / "logs/unknown-entities.jsonl").exists() else 0
+    total_unknown = sum(1 for _ in open(root / UNKNOWN_ENTITIES, encoding="utf-8")) \
+        if (root / UNKNOWN_ENTITIES).exists() else 0
     if unknown and total_unknown >= 3:
         notices.append({"type": "unknown_entities", "count": total_unknown,
-                        "message": "正文中出现未建档的命名实体，见 logs/unknown-entities.jsonl。"})
+                        "message": f"正文中出现未建档的命名实体，见 {UNKNOWN_ENTITIES}。"})
     drift = maintenance.style_drift_check(root, chapter)  # after the move: measures committed chapters
     if drift:
         notices.append(drift)
@@ -356,13 +353,13 @@ def commit(root: Path, checkpoint: dict, meta: dict, gate_record: dict) -> dict:
 
 
 def cleanup_staging(root: Path, chapter: int) -> None:
-    c = f"chapter-{chapter:03d}"
-    for sub in ("chapters", "summaries", "evaluations", "state", "logs", "lint", "manifests"):
-        d = root / "staging" / sub
+    name = ChapterPaths(chapter).name
+    for sub in CHAPTER_STAGING_DIRS:
+        d = root / sub
         if d.is_dir():
-            for p in d.glob(f"*{c}*"):
+            for p in d.glob(f"*{name}*"):
                 p.unlink()
-    shutil.rmtree(root / "staging/context", ignore_errors=True)
+    shutil.rmtree(root / CONTEXT_DIR, ignore_errors=True)
 
 
 def quality_brief(root: Path, chapter: int, span: int = 5) -> dict:

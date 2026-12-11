@@ -1,5 +1,38 @@
 # Changelog
 
+## v5.0.0
+
+### 小说项目的目录名、文件名改为中文
+
+**不兼容 v4.0.0 创建的项目**：旧项目（英文目录名）会被引擎拒绝并给出提示，不会被误读；没有提供自动迁移。Skill 自身的文件（`novel/` 下）、JSON 字段名、角色 ID、状态名、命令名不变。
+
+1. **命名对照** — 完整列表见 `novel/references/continue/project-files.md`
+
+   | 原名 | 现名 |
+   |------|------|
+   | `brief.md` / `style-profile.json` / `style-samples.md` | `创作纲领.md` / `风格指纹.json` / `风格样本.md` |
+   | `ai-blacklist.json` / `style-drift.json` / `research/` | `用语黑名单.json` / `风格漂移.json` / `资料/` |
+   | `world/rules.json` / `world/terminology.json` | `世界观/规则.json` / `世界观/术语.json` |
+   | `characters/active/` / `characters/retired/` / `characters/relationships.json` | `角色/在场/` / `角色/退场/` / `角色/关系.json` |
+   | `storylines/storylines.json` / `storyline-spec.json` / `{id}/memory.md` | `故事线/故事线.json` / `故事线规范.json` / `{id}/记忆.md` |
+   | `volumes/vol-NN/` | `卷/第NN卷/` |
+   | `outline.md` / `chapter-contracts/chapter-NNN.md` | `大纲.md` / `章节契约/第NNN章.md` |
+   | `storyline-schedule.json` / `foreshadowing.json` / `new-characters.json` | `故事线排期.json` / `伏笔计划.json` / `新角色.json` |
+   | `review.md` / `report.json` | `卷末回顾.md` / `卷末数据.json` |
+   | `chapters/chapter-NNN.md` | `正文/第NNN章.md` |
+   | `summaries/chapter-NNN-summary.md` | `摘要/第NNN章-摘要.md` |
+   | `evaluations/chapter-NNN-eval.json` | `评审/第NNN章-评审.json` |
+   | `state/current-state.json` / `state/changelog.jsonl` | `状态/当前状态.json` / `状态/变更记录.jsonl` |
+   | `foreshadowing/global.json` | `伏笔/伏笔索引.json` |
+   | `logs/chapter-NNN-log.json` / `logs/continuity/latest.json` | `日志/第NNN章-日志.json` / `日志/一致性/最新.json` |
+   | `logs/unknown-entities.jsonl` / `logs/blacklist-suggestions.jsonl` | `日志/未建档实体.jsonl` / `日志/黑名单建议.jsonl` |
+   | `staging/` | `工作区/`（其下的中间产物同样改为中文名） |
+
+2. **保持不变** — `.checkpoint.json`、`.novel.lock/`（隐藏的引擎文件）；角色档案文件名和故事线目录名仍是它们的 ID（如 `角色/在场/lin-feng.json`、`故事线/main-arc/`），因为 ID 同时写在各 JSON 数据里
+3. **命名集中到一处** — 引擎里所有项目路径都来自 `engine/common.py` 的一张表，其余模块和工具不再手写路径；元信息泄漏检查的路径规则也由这张表生成，只匹配路径形态（带扩展名或斜杠），正文里出现「大纲」「角色」这类普通词不会被拦
+4. **文档与引擎对照测试** — `project-files.md` 列出的名字、引擎实际写出的文件、其他文档里提到的项目路径三者互相核对；Skill 内不允许残留旧英文名
+5. **`project-files.md` 补全** — 补上此前漏列的 `世界观/资料建议.json`、`世界观/变更记录.md`、`角色/变更记录.md`、`卷/第NN卷/新角色.json`
+
 ## v4.0.0
 
 ### 从 Claude Code 插件改为可移植 Skill

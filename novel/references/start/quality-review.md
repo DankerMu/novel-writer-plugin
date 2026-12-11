@@ -11,17 +11,17 @@
 2. 整理成一份简报讲给用户：
 
    - **分数**：全书均分、近 10 章均分、本卷均分；走势是升是降
-   - **低分章**（低于 3.5）：逐章列出分数。想知道为什么低，读对应的 `evaluations/chapter-NNN-eval.json`：`metadata.gate` 里有失分维度和修订意见，`eval_used.issues` 和 `content_eval.substance_issues` 里有具体问题
+   - **低分章**（低于 3.5）：逐章列出分数。想知道为什么低，读对应的 `评审/第NNN章-评审.json`：`metadata.gate` 里有失分维度和修订意见，`eval_used.issues` 和 `content_eval.substance_issues` 里有具体问题
    - **修订与强制通过**：经过修订的章数；强制通过的章节逐一列出（这些是修订预算用完后放行的，最值得回头看）
    - **读者参与度**均值
    - **伏笔**：活跃 / 已回收数量；短线超期的逐条列出；计划了但始终没埋下去的
    - **故事线**：每条线的出场次数和最长间隔；没如期发生的交汇事件；断掉的共享伏笔
    - **一致性**：最近一次滑窗校验里没处理的高严重度问题
-   - **风格**：`status.style_drift_active` 为 true 时说明正在纠偏；`blacklist_suggestions` 不为 0 时提醒用户看 `logs/blacklist-suggestions.jsonl`，决定是否把这些用语加进 `ai-blacklist.json` 的 `words`
+   - **风格**：`status.style_drift_active` 为 true 时说明正在纠偏；`blacklist_suggestions` 不为 0 时提醒用户看 `日志/黑名单建议.jsonl`，决定是否把这些用语加进 `用语黑名单.json` 的 `words`
 
 3. 给建议，不替用户做决定：
 
-   - 个别章节偏低 → 用户可以直接改 `chapters/chapter-NNN.md`。提醒一句：摘要和状态记录不会跟着改，动了情节事实的话后文可能矛盾，下次一致性校验会报出来
+   - 个别章节偏低 → 用户可以直接改 `正文/第NNN章.md`。提醒一句：摘要和状态记录不会跟着改，动了情节事实的话后文可能矛盾，下次一致性校验会报出来
    - 连续多章偏低，或同一个维度反复失分 → 问题多半在上游。失分在语域方差 / 风格自然度：建议补充或更换风格样本后重新提取风格（`role-task world-builder --mode style-extract`）；失分在情节逻辑 / 剧情推进：建议检查后续章节的契约，必要时重新规划本卷剩余部分（`setting-update.md` 末尾有做法）
    - 超期伏笔 → 建议在最近几章的契约里安排回收，或者在卷规划时交代给规划师
    - 某条故事线太久没出场 → 同上，交给规划

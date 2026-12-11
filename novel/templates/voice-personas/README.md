@@ -15,26 +15,26 @@
 
 ### 方式 A：新建项目时选择
 
-开书流程会问"选择声音基调"，5 个选项（4 预置 + custom），随后用 `init --voice <预置名|custom>` 建项目。选预置后它的 `voice_persona` 会写进 `style-profile.json`。
+开书流程会问"选择声音基调"，5 个选项（4 预置 + custom），随后用 `init --voice <预置名|custom>` 建项目。选预置后它的 `voice_persona` 会写进 `风格指纹.json`。
 
 ### 方式 B：手动合并
 
 1. 打开选中的预置 JSON，复制 `voice_persona` 对象
-2. 粘贴到项目 `style-profile.json` 里，覆盖同名字段
-3. 预置里的 `_preset_name` / `_description` / `_how_to_use` 等下划线开头字段是说明，不需要复制到 style-profile.json
+2. 粘贴到项目 `风格指纹.json` 里，覆盖同名字段
+3. 预置里的 `_preset_name` / `_description` / `_how_to_use` 等下划线开头字段是说明，不需要复制到 风格指纹.json
 
 ### 方式 C：custom 模式
 
-1. `init --voice custom`（等价于把 `style-profile.json.voice_persona.voice_lock` 设为 `true`）
-2. 把你想要模仿的样本放进项目的 `research/` 目录
-3. 走风格提取（`role-task world-builder --mode style-extract --input <样本>`），自动提取 voice_persona 各字段并写出 `style-samples.md`
+1. `init --voice custom`（等价于把 `风格指纹.json.voice_persona.voice_lock` 设为 `true`）
+2. 把你想要模仿的样本放进项目的 `资料/` 目录
+3. 走风格提取（`role-task world-builder --mode style-extract --input <样本>`），自动提取 voice_persona 各字段并写出 `风格样本.md`
 
 ## voice_lock 开关行为
 
 | voice_lock | 字段行为 |
 |------------|---------|
 | `false`（默认） | 空着的字段用 `snarky-storyteller` 的值补上 |
-| `true` | 缺省字段视为"无偏好，由模型从 style-samples 自行感受"——适合走 custom 路线的新项目 |
+| `true` | 缺省字段视为"无偏好，由模型从风格样本自行感受"——适合走 custom 路线的新项目 |
 
 ## 自定义预置
 

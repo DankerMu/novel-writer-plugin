@@ -239,7 +239,7 @@
 - `severity="medium"`：可能越界但存在合理解释（如角色可能从上下文推断、实体可能属于公共知识层）
 - `source_storyline`：仅 `type="cross_storyline_leak"` 时填写，标注泄漏实体所属的故事线 ID；其他 type 为 null
 
-> **注意**：POV 知识边界检查直接从角色 known_facts 和章节 POV 上下文推断。跨线泄漏检查从 storyline_spec 的线归属和 chapter_contract 的 storyline_id 推断。outline/大纲中的作者视角术语不构成角色视角的合法来源。
+> **注意**：POV 知识边界检查直接从角色 known_facts 和章节 POV 上下文推断。跨线泄漏检查从 storyline_spec 的线归属和 chapter_contract 的 storyline_id 推断。大纲中的作者视角术语不构成角色视角的合法来源。
 
 # Track 6：跨章逻辑审查（Cross-Chapter Logic Review）
 

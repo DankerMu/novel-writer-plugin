@@ -1,6 +1,6 @@
 # 起点中文网 — 平台写作指南
 
-> 本指南为 ChapterWriter 提供起点中文网平台的读者预期参数。style-profile.json 中的用户个性化设定优先于本指南。
+> 本指南为 ChapterWriter 提供起点中文网平台的读者预期参数。风格指纹.json 中的用户个性化设定优先于本指南。
 
 ## 节奏密度（Pacing Density）
 
@@ -47,7 +47,7 @@
 - 日更基础线 6000 字（约 2-3 章/日），竞争线 10,000+ 字
 - 上架节点通常在 20-30 万字，此时必须安排大高潮以拉动首订
 
-> 注：当平台推荐字数与 ChapterWriter 默认字数约束（2500-3500 字）冲突时，以 style-profile.json 中的 override_constraints 或 agent 硬约束为准。本指南数值反映平台读者偏好，实际输出以 agent 约束为最终边界。
+> 注：当平台推荐字数与 ChapterWriter 默认字数约束（2500-3500 字）冲突时，以 风格指纹.json 中的 override_constraints 或 agent 硬约束为准。本指南数值反映平台读者偏好，实际输出以 agent 约束为最终边界。
 
 ## 对话密度
 

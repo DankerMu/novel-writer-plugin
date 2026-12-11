@@ -21,11 +21,38 @@ Detects structural metadata that should never appear in novel prose:
 
 """
 import json
+import os
 import re
 import sys
 from typing import Any, Dict, List, Tuple
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from engine import common as layout  # noqa: E402  (the project's file names)
+
 CN_NUMS = r"[一二三四五六七八九十百千万零]"
+
+
+def _numbered(name: str, digits: int) -> str:
+    """A layout name built with number 0, as a pattern matching any number."""
+    return re.escape(name).replace("0" * digits, rf"\d{{{digits},}}")
+
+
+def _file(relpath: str) -> str:
+    return re.escape(relpath.rsplit("/", 1)[-1])
+
+
+# Path-shaped only (an extension, a suffix or a slash): the bare words are ordinary Chinese.
+FILE_PATH_PATTERNS = [
+    (_numbered(layout.chapter_name(0), 3) + r"[-.]\w", "章节文件名格式"),
+    (_numbered(layout.VolumePaths(0).dir.rsplit("/", 1)[-1], 2) + "/", "卷目录格式"),
+    (r"\.checkpoint\.json", "checkpoint 文件名"),
+    (re.escape(layout.STAGING) + "/", "工作区路径"),
+    (re.escape(layout.VolumePaths.CONTRACTS) + "/", "契约目录路径"),
+    (_file(layout.STORYLINES), "故事线文件名"),
+    (_file(layout.WORLD_RULES), "规则文件名"),
+    (_file(layout.BLACKLIST), "黑名单文件名"),
+    (_file(layout.STYLE_PROFILE), "风格配置文件名"),
+]
 
 CATEGORIES: List[Dict[str, Any]] = [
     {
@@ -69,17 +96,7 @@ CATEGORIES: List[Dict[str, Any]] = [
         "id": "file_path",
         "description": "文件路径/系统路径",
         "severity": "error",
-        "patterns": [
-            (r"chapter-\d{3}", "章节文件名格式"),
-            (r"vol-\d{2}", "卷目录格式"),
-            (r"\.checkpoint\.json", "checkpoint 文件名"),
-            (r"staging/", "staging 路径"),
-            (r"chapter-contracts/", "契约目录路径"),
-            (r"storylines\.json", "故事线文件名"),
-            (r"rules\.json", "规则文件名"),
-            (r"ai-blacklist\.json", "黑名单文件名"),
-            (r"style-profile\.json", "风格配置文件名"),
-        ],
+        "patterns": FILE_PATH_PATTERNS,
     },
     {
         "id": "markdown_artifact",

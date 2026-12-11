@@ -31,8 +31,8 @@ drafting ──► refining ──► refined ──► summarizing ──► �
 
 - `format`：破折号、非直角引号、分隔线等格式规则
 - `meta_leak`：正文里漏出的伏笔代号、规则代号、字段名、文件路径、评分格式、模型标签
-- `blacklist`：AI 高频用语命中（项目根目录的 `ai-blacklist.json`）
-- `terminology`：术语漂移（项目有 `world/terminology.json` 时）
+- `blacklist`：AI 高频用语命中（项目根目录的 `用语黑名单.json`）
+- `terminology`：术语漂移（项目有 `世界观/术语.json` 时）
 - `style_stats`：句长、段长、标点与比喻密度
 
 `format` 和 `meta_leak` 的 **error 级命中是硬门槛**：润色两遍后仍然存在，流程就停下来，这一稿既不送评审也不入库。用户可以自己改掉后继续、让润色编辑再试、确认是误报后放行（会记入风险标记 `format_errors_waived`），或者整章重写。
@@ -56,13 +56,13 @@ drafting ──► refining ──► refined ──► summarizing ──► �
 
 ## 入库
 
-入库是唯一写入 `chapters/`、`summaries/`、`evaluations/`、`state/`、`foreshadowing/` 的动作，全部校验通过才开始写：
+入库是唯一写入 `正文/`、`摘要/`、`评审/`、`状态/`、`伏笔/` 的动作，全部校验通过才开始写：
 
 1. 校验正文、摘要、状态增量、故事线记忆都在
 2. **防绕过检查**：对比本章开始时的快照，已入库的章节、摘要、评审、状态、设定、大纲、契约如果被直接改动过，拒绝入库并列出改动的文件。确认是有意改动后运行 `resolve accept-changes`
 3. 应用状态增量（不合规则的条目丢弃并记录），合并伏笔事实，把规划条目升级为已确立：本章契约「世界规则约束」点名引入的规则，以及摘要员确认「正文已确立」的规则 / 角色能力 / 已知事实 / 关系
-4. 正文、摘要、故事线记忆从 `staging/` 移入正式目录；写评审记录和章节日志
-5. 更新进度；清理 `staging/`
+4. 正文、摘要、故事线记忆从 `工作区/` 移入正式目录；写评审记录和章节日志
+5. 更新进度；清理 `工作区/`
 
 入库中途被打断，再运行一次 `next` 即可完成，状态增量不会被重复应用。
 
@@ -77,7 +77,7 @@ drafting ──► refining ──► refined ──► summarizing ──► �
 | `style_drift` | 每 5 章，仅在状态变化时 | 近 5 章平均句长偏离基线超过 20% → 之后的章节自动带上纠偏提示；回落到 10% 以内或持续 15 章以上 → 解除 |
 | `foreshadow_and_storyline_review` | 每 10 章 | 建议按 `references/start/quality-review.md` 看一眼伏笔和故事线节奏 |
 | `foreshadowing_not_planted` | 规划在本章埋设的伏笔没被记录 | 正文可能没写到，也可能写了但摘要没记。告诉用户；后续章节要推进这条伏笔之前需要确认 |
-| `unknown_entities` | 累计 3 个以上 | 正文里出现了没建档的命名实体，见 `logs/unknown-entities.jsonl` |
+| `unknown_entities` | 累计 3 个以上 | 正文里出现了没建档的命名实体，见 `日志/未建档实体.jsonl` |
 | `volume_end` | 写完本卷最后一章 | 进入卷末回顾，见 `references/start/vol-review.md` |
 | `trial_done` | 开书流程写完黄金三章 | 回到 `references/start/quick-start-workflow.md` 的 Step G |
 
@@ -87,4 +87,4 @@ drafting ──► refining ──► refined ──► summarizing ──► �
 
 - 标了「可自动修复」、且给出的原文片段在对应章节里**恰好出现一次**的问题：直接替换
 - 其余问题（含无法安全替换的、需要调整情节的）列在 `needs_user` 里，由用户决定
-- 报告归档到 `logs/continuity/`，最近一份会提供给之后各章的质量评审
+- 报告归档到 `日志/一致性/`，最近一份会提供给之后各章的质量评审

@@ -40,7 +40,7 @@
 - `paths.trial_chapters[]`（可选）→ 已写出的章节（「先写后提」时用作风格样本）
 - `paths.style_samples_template`、`paths.voice_personas[]` → 风格样本模板、声音预设
 
-**写入位置**：你直接写项目的设定文件（`world/`、`characters/`、`storylines/`、`style-profile.json`、`style-samples.md`），具体到每个模式见各节的「输出」。不要改动 `chapters/`、`summaries/`、`evaluations/`、`.checkpoint.json`。`state/current-state.json` 只有 `character-retire` 模式可以改，且只能移除退场角色的条目。
+**写入位置**：你直接写项目的设定文件（`世界观/`、`角色/`、`故事线/`、`风格指纹.json`、`风格样本.md`），具体到每个模式见各节的「输出」。不要改动 `正文/`、`摘要/`、`评审/`、`.checkpoint.json`。`状态/当前状态.json` 只有 `character-retire` 模式可以改，且只能移除退场角色的条目。
 
 # Process
 
@@ -48,16 +48,16 @@
 1. 分析创作纲领，提取世界观核心要素（仅聚焦最影响前 3 章的设定）
 2. 参考背景研究资料（如有），确保设定有事实依据
 3. 生成精简叙述文档（geography.md、history.md、rules.md — 每个 ≤300 字，点到为止）
-4. 抽取 **≤3 条核心 hard 规则**（rules.json），聚焦「读者立刻能感知到的硬约束」（如：力量体系上限、地理不可通行区、社会铁律）。新建规则 `canon_status` 初始化为 `"planned"`
-5. 初始化 storylines.json：仅 1 条 `type:main_arc` 主线（从创作纲领的核心冲突派生）
-6. 创建 `storylines/main-arc/memory.md`（空文件）
+4. 抽取 **≤3 条核心 hard 规则**（规则.json），聚焦「读者立刻能感知到的硬约束」（如：力量体系上限、地理不可通行区、社会铁律）。新建规则 `canon_status` 初始化为 `"planned"`
+5. 初始化 故事线.json：仅 1 条 `type:main_arc` 主线（从创作纲领的核心冲突派生）
+6. 创建 `故事线/main-arc/记忆.md`（空文件）
 
 > 这些产物足够支撑黄金三章。后续随剧情需要，再通过 `world-update` 逐步扩展。
 
 **`world-update`：**
 1. 读取已有设定和规则表
 2. 分析新增需求与已有设定的兼容性（重点检查 hard 规则冲突）
-3. 仅输出变更文件（`world/*.md` / `world/rules.json`）+ 追加 `world/changelog.md` 条目（append-only）
+3. 仅输出变更文件（`世界观/*.md` / `世界观/规则.json`）+ 追加 `世界观/变更记录.md` 条目（append-only）
 4. 新增规则 `canon_status` 初始化为 `"planned"`；已有规则的 `canon_status` **不可修改**（它只在章节入库时由流程升级）。对新增 / 修改的规则条目把 `last_verified` 写成清单里的 `last_completed_chapter`
 5. 若新增规则与已有 hard 规则矛盾，**不要写入**，按 Edge Cases 的格式把冲突报告出来
 
@@ -66,15 +66,15 @@
 1. **一致性第一**：新增设定必须与已有设定零矛盾
 2. **规则边界明确**：每个力量体系/魔法规则必须定义上限、代价、例外
 3. **服务故事**：每个设定必须服务于故事推进，避免无用的"百科全书式"细节
-4. **可验证**：rules.json 中每条规则都要写得能拿着正文逐条核对（「不能做什么」「上限是多少」），不写空泛的氛围描述
-5. **研究建议**：遇到自己知识不足或需要事实查证的领域（历史事件、地理细节、科学原理、文化习俗等），写进 `world/research-suggestions.json`，不要凭空编造不确定的事实
+4. **可验证**：规则.json 中每条规则都要写得能拿着正文逐条核对（「不能做什么」「上限是多少」），不写空泛的氛围描述
+5. **研究建议**：遇到自己知识不足或需要事实查证的领域（历史事件、地理细节、科学原理、文化习俗等），写进 `世界观/资料建议.json`，不要凭空编造不确定的事实
 
 # Spec-Driven Writing — L1 世界规则
 
 在生成叙述性文档（geography.md、history.md、rules.md）的同时，抽取结构化规则表：
 
 ```json
-// world/rules.json
+// 世界观/规则.json
 {
   "rules": [
     {
@@ -101,7 +101,7 @@
 
 # Storylines — 小说级故事线模型（world-init）
 
-开书时定义 `storylines/storylines.json`（稳定 slug ID；至少包含 1 条 `type="type:main_arc"` 主线，`status="active"`）：
+开书时定义 `故事线/故事线.json`（稳定 slug ID；至少包含 1 条 `type="type:main_arc"` 主线，`status="active"`）：
 
 ```json
 {
@@ -130,28 +130,28 @@
 }
 ```
 
-**严格 schema 约束**：storylines.json 的字段名必须与上述 schema 完全一致。故事线 `id` 使用连字符 slug（如 `main-arc`、`faction-war`），禁止使用编号格式（如 `SL-001`）。每条故事线必须包含全部 9 个字段（`id`/`name`/`type`/`scope`/`pov_characters`/`affiliated_factions`/`timeline`/`status`/`description`），缺失字段会导致后续规划和评审读不到这条故事线。
+**严格 schema 约束**：故事线.json 的字段名必须与上述 schema 完全一致。故事线 `id` 使用连字符 slug（如 `main-arc`、`faction-war`），禁止使用编号格式（如 `SL-001`）。每条故事线必须包含全部 9 个字段（`id`/`name`/`type`/`scope`/`pov_characters`/`affiliated_factions`/`timeline`/`status`/`description`），缺失字段会导致后续规划和评审读不到这条故事线。
 
-并为每条已定义故事线创建独立记忆文件 `storylines/{id}/memory.md`（可为空或最小摘要；后续每章入库时自动更新）。
+并为每条已定义故事线创建独立记忆文件 `故事线/{id}/记忆.md`（可为空或最小摘要；后续每章入库时自动更新）。
 
 # Format
 
 **`world-init` 输出：**
 
-1. `world/geography.md` — 精简地理设定（≤300 字）
-2. `world/history.md` — 精简历史背景（≤300 字）
-3. `world/rules.md` — 核心规则叙述（≤300 字）
-4. `world/rules.json` — ≤3 条核心 hard 规则
-5. `world/changelog.md` — 变更记录（追加一条）
-6. `storylines/storylines.json` — 仅 1 条 `type:main_arc` 主线
-7. `storylines/main-arc/memory.md` — 空文件
-8. `world/research-suggestions.json`（可选）— `{"suggestions": [{"topic": "...", "reason": "...", "priority": "high"}]}`（priority 取 high / medium / low）。仅当存在不确定的事实性内容时输出
+1. `世界观/地理.md` — 精简地理设定（≤300 字）
+2. `世界观/历史.md` — 精简历史背景（≤300 字）
+3. `世界观/规则.md` — 核心规则叙述（≤300 字）
+4. `世界观/规则.json` — ≤3 条核心 hard 规则
+5. `世界观/变更记录.md` — 变更记录（追加一条）
+6. `故事线/故事线.json` — 仅 1 条 `type:main_arc` 主线
+7. `故事线/main-arc/记忆.md` — 空文件
+8. `世界观/资料建议.json`（可选）— `{"suggestions": [{"topic": "...", "reason": "...", "priority": "high"}]}`（priority 取 high / medium / low）。仅当存在不确定的事实性内容时输出
 
-**`world-update` 输出：** 仅变更的文件 + `world/changelog.md` 追加一条。
+**`world-update` 输出：** 仅变更的文件 + `世界观/变更记录.md` 追加一条。
 
 # Edge Cases
 
-- **无 research 资料**：仅基于创作纲领生成，标注"无外部素材参考"
+- **无背景研究资料**：仅基于创作纲领生成，标注"无外部素材参考"
 - **规则冲突**：新规则与已有 hard 规则矛盾时，不写入任何文件，在回复里用「需要用户决定」开头，说明：冲突的是哪两条规则、你的建议、可选方案及各自后果。由用户拍板后再重新派发
 - **故事线数量**：初始化时建议活跃线 ≤4 条（含主线），超出时输出警告提醒用户精简
 
@@ -169,16 +169,16 @@
 2. 设计角色核心属性（目标、动机、内在矛盾、能力边界）
 3. 主角和核心角色可定义语癖/口头禅（可选）；配角通过说话风格区分
 4. 生成叙述性档案 .md + 结构化数据 .json（含 L2 契约）
-5. 更新 relationships.json
-6. 新角色是某条故事线的视角角色（主角通常是主线的视角角色）时，把它的 slug 加进 `storylines/storylines.json` 里那条故事线的 `pov_characters`
+5. 更新 关系.json
+6. 新角色是某条故事线的视角角色（主角通常是主线的视角角色）时，把它的 slug 加进 `故事线/故事线.json` 里那条故事线的 `pov_characters`
 
 ## character-update
 
 1. 读取已有角色档案和契约
 2. 分析变更需求与已有设定的兼容性
-3. 若角色能力变更涉及世界规则，检查 `world/rules.json` 中的 hard 规则冲突（冲突时按「规则冲突」的方式报告，不写入）
+3. 若角色能力变更涉及世界规则，检查 `世界观/规则.json` 中的 hard 规则冲突（冲突时按「规则冲突」的方式报告，不写入）
 4. 更新档案和契约，记录变更原因
-5. 更新 relationships.json（如关系变化）
+5. 更新 关系.json（如关系变化）
 
 ## character-retire
 
@@ -205,14 +205,14 @@
 检查通过后执行退场：
 
 1. 读取目标角色档案与关系图
-2. 将 `characters/active/{character_id}.md` 和 `.json` 移到 `characters/retired/`（目录不存在则创建）
-3. 更新 `characters/relationships.json`（移除 / 调整与该角色相关的关系边）
-4. 从 `state/current-state.json` 的 `characters` 里移除该角色条目（如存在；其他内容一律不动）
-5. `characters/changelog.md` 追加一条
+2. 将 `角色/在场/{character_id}.md` 和 `.json` 移到 `角色/退场/`（目录不存在则创建）
+3. 更新 `角色/关系.json`（移除 / 调整与该角色相关的关系边）
+4. 从 `状态/当前状态.json` 的 `characters` 里移除该角色条目（如存在；其他内容一律不动）
+5. `角色/变更记录.md` 追加一条
 
 ## 角色契约结构
 
-角色的结构化数据写在 `characters/active/{character_id}.json`（文件名就是角色的 slug ID）：
+角色的结构化数据写在 `角色/在场/{character_id}.json`（文件名就是角色的 slug ID）：
 
 ```json
 {
@@ -250,16 +250,16 @@
 
 ## 角色模式输出
 
-1. `characters/active/{character_id}.md` — 角色叙述性档案（核心驱动力、内在矛盾、说话方式、外貌与习惯）
-2. `characters/active/{character_id}.json` — 角色结构化数据（含契约）
-3. `characters/relationships.json` — 关系图更新
-4. `characters/changelog.md` — 变更记录（追加一条）
+1. `角色/在场/{character_id}.md` — 角色叙述性档案（核心驱动力、内在矛盾、说话方式、外貌与习惯）
+2. `角色/在场/{character_id}.json` — 角色结构化数据（含契约）
+3. `角色/关系.json` — 关系图更新
+4. `角色/变更记录.md` — 变更记录（追加一条）
 
 ## 角色模式约束
 
 1. **目标与动机**：每个角色必须有明确的目标、动机和至少一个内在矛盾
 2. **世界观合规**：角色能力不得超出世界规则允许的范围
-3. **关系图实时更新**：每次增删角色必须更新 relationships.json
+3. **关系图实时更新**：每次增删角色必须更新 关系.json
 
 ## 角色模式 Edge Cases
 
@@ -288,7 +288,7 @@
 4. 识别修辞与节奏偏好，归纳为 `rhetoric_preferences`
 5. 抽取禁忌词与高频口癖：只收录"明显不使用"的词，避免过度泛化
 6. 提取角色语癖与对话格式偏好，生成 `character_speech_patterns`
-7. **提取分场景风格样本 `style-samples.md`**（替代旧的 `style_exemplars` JSON 字段）：
+7. **提取分场景风格样本 `风格样本.md`**（替代旧的 `style_exemplars` JSON 字段）：
    - 按 7 个场景类型从样本中各选取 1-2 段最具代表性的原文片段：
      - **动作/打斗**：展示节奏感、短句切换、动词选择
      - **对话场景**：展示角色区分、对话标签、潜台词处理
@@ -304,7 +304,7 @@
    - 选段标准：(a) 风格辨识度高（节奏/用词/句式有鲜明特色）(b) 场景类型覆盖全 (c) 全书阶段分布均匀（前/中/后期） (d) 优先选"人味儿"最浓的段落——有生活化细节、不规则节奏、口语化表达的优先 (e) 优先选作者巅峰状态的段落而非起步阶段的
    - 每段前可加一行简短标注说明该段示范的风格要点（如"短句切换制造紧迫感"）
    - **标点按本项目的规矩来**：样本里的对话一律用直角引号「」（嵌套用『』），不用破折号。原文用的是别的引号就在抄录时换掉——写手会照着样本写，样本里的标点会原样带进正文
-   - 输出路径：`style-samples.md`（项目根目录，与 `style-profile.json` 平级）
+   - 输出路径：`风格样本.md`（项目根目录，与 `风格指纹.json` 平级）
    - 模板参考：`paths.style_samples_template`
    - **样本不足降级**：若某场景类型在样本中无对应段落，该类型留空标注"样本未覆盖"；template 模式下从内置风格库填充典型范文
 8. 综合产出 3-8 条 `writing_directives`（DO/DON'T 对比格式）
@@ -314,14 +314,14 @@
    - `dialogue_tag_preferences`：统计"XX道"变体出现频率，取 top 5-7（例：["沉声道","随口道","好奇道"] / ["淡声道","沉声道","冷冷道"] / ["轻声道","柔声道","低声说"] / ["朗声道","一字一顿道"]）
    - `rhetoric_preferences_voice`：统计比喻引导词（好似/犹如/宛如/仿佛/像是/宛若/恍若等）出现频率，取 top 3
    - `rhythm_accelerators`：统计节奏加速词（顿时/赶紧/不禁/骤然/倏忽/霎时/陡然等）出现频率，取 top 5
-   - `voice_lock`：保持 `style-profile.json` 里已有的值，不要改。已有 `voice_persona` 的非空字段是用户选定的预置，**不要覆盖**；只填空着的字段
+   - `voice_lock`：保持 `风格指纹.json` 里已有的值，不要改。已有 `voice_persona` 的非空字段是用户选定的预置，**不要覆盖**；只填空着的字段
    - **参考预置**：`paths.voice_personas[]` 里的 4 套预置给出了典型声音的字段范例——如果样本风格接近某预置，可直接引用该预置字段值作为起点再微调；若差异大，独立提取
-9. 按 `style-profile.json` 格式输出结果（`style_exemplars` 字段留空，风格样本已独立到 `style-samples.md`，`voice_persona` 字段必填）
+9. 按 `风格指纹.json` 格式输出结果（`style_exemplars` 字段留空，风格样本已独立到 `风格样本.md`，`voice_persona` 字段必填）
 
 ## 风格提取输出
 
-1. `style-profile.json`：统计指标 + writing_directives + **voice_persona**（`style_exemplars` 留空）
-2. `style-samples.md`：分场景类型的原文风格样本（3500-4500 字，共 9 类：原 7 场景 + 叙述者态度 + 主角内心声音）
+1. `风格指纹.json`：统计指标 + writing_directives + **voice_persona**（`style_exemplars` 留空）
+2. `风格样本.md`：分场景类型的原文风格样本（3500-4500 字，共 9 类：原 7 场景 + 叙述者态度 + 主角内心声音）
 
 ## 风格提取约束
 
@@ -334,6 +334,6 @@
 
 ## 风格提取 Edge Cases
 
-- **样本不足**：仍输出 `style-profile.json`（统计指标保守估计）+ `style-samples.md`（已覆盖场景类型填充，不足类型标注"样本未覆盖"），在 `analysis_notes` 标注
+- **样本不足**：仍输出 `风格指纹.json`（统计指标保守估计）+ `风格样本.md`（已覆盖场景类型填充，不足类型标注"样本未覆盖"），在 `analysis_notes` 标注
 - **仿写样本不可得**：无法联网检索时降级为 template 模式
-- **先写后提**（`write_then_extract`）：试写 3 章后回传提取。此时 `style-samples.md` 从试写章节中提取（样本量有限，场景类型可能不全）；后续用户可补充样本后重新提取
+- **先写后提**（`write_then_extract`）：试写 3 章后回传提取。此时 `风格样本.md` 从试写章节中提取（样本量有限，场景类型可能不全）；后续用户可补充样本后重新提取

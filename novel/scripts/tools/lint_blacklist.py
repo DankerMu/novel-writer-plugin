@@ -2,7 +2,7 @@
 """Deterministic AI-blacklist linter (M3+ extension point).
 
 Usage:
-  lint_blacklist.py <chapter.md> <ai-blacklist.json>
+  lint_blacklist.py <chapter.md> <blacklist.json>
 
 Output:
   stdout JSON (exit 0 on success)
@@ -14,9 +14,9 @@ Exit codes:
 
 Notes:
 - Treats optional whitelist/exemptions as "do not count as hits":
-    - ai-blacklist.json.whitelist (list[str])
-    - ai-blacklist.json.whitelist.words (list[str])
-    - ai-blacklist.json.exemptions.words (list[str])
+    - blacklist.whitelist (list[str])
+    - blacklist.whitelist.words (list[str])
+    - blacklist.exemptions.words (list[str])
 
 - Hit rate is computed as "hits per 1000 non-whitespace characters" (次/千字).
 
@@ -85,11 +85,11 @@ def main() -> None:
 
     blacklist = _load_json(blacklist_path)
     if not isinstance(blacklist, dict):
-        _die("lint_blacklist.py: ai-blacklist.json must be a JSON object", 1)
+        _die("lint_blacklist.py: the blacklist must be a JSON object", 1)
 
     words = blacklist.get("words")
     if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
-        _die("lint_blacklist.py: ai-blacklist.json.words must be a list of strings", 1)
+        _die("lint_blacklist.py: blacklist.words must be a list of strings", 1)
 
     whitelist = _get_whitelist_words(blacklist)
 

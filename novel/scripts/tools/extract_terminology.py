@@ -5,16 +5,16 @@ Usage:
   extract_terminology.py [project_dir]
 
 Output:
-  Writes world/terminology.json in project_dir
+  Writes the terminology file (engine.common.TERMINOLOGY) in project_dir
 
 Exit codes:
-  0 = success (terminology.json written)
+  0 = success (terminology file written)
   1 = validation failure (bad args)
   2 = script exception (unexpected runtime error)
 
 Sources:
-  - world/rules.json (L1): rule names, domains, categories, proper nouns
-  - characters/active/*.json (L2): names, abilities, relationships, known_facts
+  - the world rules (L1): rule names, domains, categories, proper nouns
+  - the active character files (L2): names, abilities, relationships, known_facts
 
 """
 import json
@@ -23,6 +23,9 @@ import re
 import sys
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Set
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from engine import common as layout  # noqa: E402  (the project's file names)
 
 # Common Chinese words to exclude from proper noun extraction
 # (high-frequency function words, pronouns, common verbs/adjectives)
@@ -77,7 +80,7 @@ def load_json_safe(path: str) -> Any:
 
 
 def extract_from_rules(rules_path: str) -> List[Dict[str, Any]]:
-    """Extract terms from world/rules.json (L1)."""
+    """Extract terms from the world rules (L1)."""
     data = load_json_safe(rules_path)
     if not data or not isinstance(data, dict):
         return []
@@ -91,7 +94,7 @@ def extract_from_rules(rules_path: str) -> List[Dict[str, Any]]:
             terms.append({
                 "canonical": canonical,
                 "category": category,
-                "source": "world/rules.json",
+                "source": layout.WORLD_RULES,
                 "allow_variants": [],
             })
 
@@ -129,7 +132,7 @@ def extract_from_rules(rules_path: str) -> List[Dict[str, Any]]:
 
 
 def extract_from_characters(characters_dir: str) -> List[Dict[str, Any]]:
-    """Extract terms from characters/active/*.json (L2)."""
+    """Extract terms from the active character files (L2)."""
     if not os.path.isdir(characters_dir):
         return []
 
@@ -153,7 +156,7 @@ def extract_from_characters(characters_dir: str) -> List[Dict[str, Any]]:
 
     for fname in json_files:
         fpath = os.path.join(characters_dir, fname)
-        rel_path = f"characters/active/{fname}"
+        rel_path = f"{layout.CHARACTERS_DIR}/{fname}"
         data = load_json_safe(fpath)
         if not data or not isinstance(data, dict):
             continue
@@ -200,7 +203,7 @@ def extract_from_characters(characters_dir: str) -> List[Dict[str, Any]]:
 
 
 def merge_with_existing(new_terms: List[Dict[str, Any]], existing_path: str) -> List[Dict[str, Any]]:
-    """Merge new terms with existing terminology.json, preserving manual entries."""
+    """Merge new terms with the existing terminology file, preserving manual entries."""
     existing = load_json_safe(existing_path)
     if not existing or not isinstance(existing, dict):
         return new_terms
@@ -248,9 +251,9 @@ def merge_with_existing(new_terms: List[Dict[str, Any]], existing_path: str) -> 
 def main() -> None:
     project_dir = sys.argv[1]
 
-    rules_path = os.path.join(project_dir, "world", "rules.json")
-    characters_dir = os.path.join(project_dir, "characters", "active")
-    output_path = os.path.join(project_dir, "world", "terminology.json")
+    rules_path = os.path.join(project_dir, layout.WORLD_RULES)
+    characters_dir = os.path.join(project_dir, layout.CHARACTERS_DIR)
+    output_path = os.path.join(project_dir, layout.TERMINOLOGY)
 
     all_terms: List[Dict[str, Any]] = []
 

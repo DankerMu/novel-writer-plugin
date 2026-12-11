@@ -4,14 +4,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from .common import load_json, now_iso, run_tool, write_json
+from .common import (STYLE_DRIFT, STYLE_PROFILE, STYLE_SAMPLES, ChapterPaths, load_json, now_iso, run_tool,
+                     write_json)
 
 DRIFT_EVERY = 5
 DRIFT_TRIGGER = 0.20      # relative deviation of mean sentence length that counts as drift
 DRIFT_RECOVERED = 0.10
 DRIFT_STALE_AFTER = 15    # chapters a correction may stay active without recovery
 MIN_BASELINE_SENTENCES = 20
-DRIFT_FILE = "style-drift.json"
+DRIFT_FILE = STYLE_DRIFT
 
 
 def _sentence_mean(root: Path, relpaths) -> Optional[float]:
@@ -27,11 +28,11 @@ def _sentence_mean(root: Path, relpaths) -> Optional[float]:
 def baseline_sentence_length(root: Path) -> Optional[float]:
     """Measured from the style samples with the same ruler used on the chapters;
     falls back to the number recorded in the style profile."""
-    if (root / "style-samples.md").exists():
-        stats, err = run_tool("style_stats", ["style-samples.md"], root)
+    if (root / STYLE_SAMPLES).exists():
+        stats, err = run_tool("style_stats", [STYLE_SAMPLES], root)
         if err is None and stats.get("sentences", 0) >= MIN_BASELINE_SENTENCES:
             return float(stats["sentence_length_mean"])
-    profile = load_json(root / "style-profile.json", default={})
+    profile = load_json(root / STYLE_PROFILE, default={})
     value = profile.get("avg_sentence_length") if isinstance(profile, dict) else None
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
 
@@ -42,8 +43,8 @@ def style_drift_check(root: Path, chapter: int) -> Optional[dict]:
     if chapter % DRIFT_EVERY:
         return None
     window = [chapter - DRIFT_EVERY + 1, chapter]
-    current = _sentence_mean(root, [f"chapters/chapter-{c:03d}.md" for c in range(window[0], chapter + 1)
-                                    if (root / f"chapters/chapter-{c:03d}.md").exists()])
+    recent = [ChapterPaths(c).final_chapter for c in range(window[0], chapter + 1)]
+    current = _sentence_mean(root, [p for p in recent if (root / p).exists()])
     baseline = baseline_sentence_length(root)
     if current is None or baseline is None:
         return None

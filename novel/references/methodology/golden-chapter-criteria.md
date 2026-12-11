@@ -5,7 +5,7 @@
 ## 使用方式
 
 PlotArchitect 在 Step F0 模式下生成黄金三章（Ch001-003）的 L3 契约时：
-1. 从 `brief.md` 获取 genre
+1. 从 `创作纲领.md` 获取 genre
 2. 查本表获取该 genre 的章节特定 criteria
 3. 将 criteria 合并到对应章节的 `acceptance_criteria` 数组中（与通用 criteria 并列）
 4. 若 `platform_guide` 存在，叠加平台特定 criteria（见下方「平台叠加」）
